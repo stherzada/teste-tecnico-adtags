@@ -26,6 +26,18 @@
   --page-padding-x: 102px;
 }
 
+@media (max-width: 1023px) {
+  :root {
+    --page-padding-x: 32px;
+  }
+}
+
+@media (max-width: 767px) {
+  :root {
+    --page-padding-x: 16px;
+  }
+}
+
 *,
 *::before,
 *::after {
