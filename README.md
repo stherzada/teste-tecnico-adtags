@@ -205,7 +205,12 @@ Testes com **Vitest** em todo o monorepo: no front, **Testing Library** + **jsdo
 
 **Organização:** `src/app.ts` monta a aplicação (sem abrir porta), o que permite testá-la com **supertest** sem subir servidor; `src/server.ts` carrega e valida o `.env` e abre a porta.
 
-**Modo desenvolvimento:** usa o **watch nativo do Node** (`--watch-path=src --watch-path=.env`), e não o `tsx watch`. O `tsx watch` ignora arquivos que começam com ponto, então corrigir o `.env` não reiniciava a API. O watch nativo cobre os dois casos e foi verificado também no Node 22.13.0, o piso do projeto.
+**Modo desenvolvimento:** `node --watch --env-file=.env --import tsx src/server.ts`. O **watch nativo do Node** reinicia a API quando o código **ou o `.env`** muda; o `tsx` entra só como carregador de TypeScript. Duas alternativas foram descartadas:
+
+- `tsx watch` ignora arquivos que começam com ponto, então corrigir o `.env` não reiniciava a API;
+- `--watch-path` funciona no Linux na prática, mas a documentação do Node 22 o declara suportado apenas em macOS e Windows. Não vale depender de algo que a documentação oficial diz não existir.
+
+O script `dev` é executado nos testes (`server.test.ts`), portanto roda no CI em Ubuntu e Windows, com Node 22.13.0 e 24.
 
 **Porta ocupada:** no Express 5, o callback do `app.listen` também é chamado quando a porta não pode ser aberta (recebendo o erro). A API trata esse caso e encerra com uma mensagem clara (`a porta 3333 já está em uso...`), em vez de anunciar que está no ar e sair em silêncio.
 
