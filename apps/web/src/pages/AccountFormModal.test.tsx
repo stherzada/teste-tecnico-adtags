@@ -130,14 +130,22 @@ describe('modal de conta', () => {
     expect(requests).toHaveLength(0);
   });
 
-  it('valida o campo ao sair dele e limpa o erro quando corrigido', async () => {
+  it('só mostra erros depois de enviar e então os limpa enquanto a pessoa corrige', async () => {
     const { user } = await renderPage();
     const dialog = await openCreate(user);
     const name = within(dialog).getByRole('textbox', { name: 'Nome da conta' });
+    const description = within(dialog).getByRole('textbox', { name: 'Descrição da conta' });
 
+    await user.tab();
     await user.type(name, 'N'.repeat(51));
     await user.tab();
+    expect(name).toHaveAttribute('aria-invalid', 'false');
+    expect(description).toHaveAttribute('aria-invalid', 'false');
+    expect(within(dialog).queryByText(accountMessages.nameTooLong)).toBeNull();
+
+    await user.click(within(dialog).getByRole('button', { name: 'Criar conta' }));
     expect(name).toHaveAccessibleDescription(accountMessages.nameTooLong);
+    expect(requests).toHaveLength(0);
 
     await user.type(name, '{Backspace}');
     expect(name).toHaveAttribute('aria-invalid', 'false');
