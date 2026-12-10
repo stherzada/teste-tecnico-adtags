@@ -1,8 +1,8 @@
-import React, { useState, useEffect } from "react";
-import styles from "./styles.module.scss";
-import TagInput from "../TagInput/TagInput";
-import ToggleSwitch from "../ToggleSwitch/ToggleSwitch";
-import { useAppContext } from "../../hooks/useGlobal";
+import React, { useState, useEffect } from 'react';
+import styles from './styles.module.scss';
+import TagInput from '../TagInput/TagInput';
+import ToggleSwitch from '../ToggleSwitch/ToggleSwitch';
+import { useAppContext } from '../../hooks/useGlobal';
 
 function parseModules(rawModules: IRepositoryModules | string | undefined): IRepositoryModules {
   const defaultModules: IRepositoryModules = {
@@ -11,10 +11,10 @@ function parseModules(rawModules: IRepositoryModules | string | undefined): IRep
     selo: false,
   };
   if (!rawModules) return defaultModules;
-  if (typeof rawModules === "string") {
+  if (typeof rawModules === 'string') {
     try {
       const parsed = JSON.parse(rawModules);
-      if (parsed && typeof parsed === "object") {
+      if (parsed && typeof parsed === 'object') {
         return {
           videoInArticle: Boolean(parsed.videoInArticle),
           anchorAds: Boolean(parsed.anchorAds),
@@ -26,7 +26,7 @@ function parseModules(rawModules: IRepositoryModules | string | undefined): IRep
     }
     return defaultModules;
   }
-  if (typeof rawModules === "object") {
+  if (typeof rawModules === 'object') {
     return {
       videoInArticle: Boolean(rawModules.videoInArticle),
       anchorAds: Boolean(rawModules.anchorAds),
@@ -115,8 +115,8 @@ const ConfigRepository: React.FC = () => {
               className={styles.input}
               type="text"
               placeholder="Ex.: /8804/uol/esporte"
-              value={localConfig.adUnitGeral || ""}
-              onChange={(e) => handleInputChange("adUnitGeral", e.target.value)}
+              value={localConfig.adUnitGeral || ''}
+              onChange={(e) => handleInputChange('adUnitGeral', e.target.value)}
               onBlur={handleInputBlur}
             />
           </div>
@@ -126,8 +126,8 @@ const ConfigRepository: React.FC = () => {
               className={styles.input}
               type="text"
               placeholder="Ex.: /8804/uol/esporte/inarticle"
-              value={localConfig.adUnitVideo || ""}
-              onChange={(e) => handleInputChange("adUnitVideo", e.target.value)}
+              value={localConfig.adUnitVideo || ''}
+              onChange={(e) => handleInputChange('adUnitVideo', e.target.value)}
               onBlur={handleInputBlur}
             />
           </div>
@@ -137,10 +137,8 @@ const ConfigRepository: React.FC = () => {
               className={styles.input}
               type="text"
               placeholder="Ex.: /8804/uol/esporte"
-              value={localConfig.adUnitMagazine || ""}
-              onChange={(e) =>
-                handleInputChange("adUnitMagazine", e.target.value)
-              }
+              value={localConfig.adUnitMagazine || ''}
+              onChange={(e) => handleInputChange('adUnitMagazine', e.target.value)}
               onBlur={handleInputBlur}
             />
           </div>
@@ -155,13 +153,14 @@ const ConfigRepository: React.FC = () => {
           <div className={styles.modules_section}>
             <h2>Módulos Opcionais do Motor</h2>
             <p>
-              Ative apenas os módulos utilizados por este repositório (incluídos sob demanda via tree-shaking).
+              Ative apenas os módulos utilizados por este repositório (incluídos sob demanda via
+              tree-shaking).
             </p>
             <div className={styles.input_container}>
               <label>Video InArticle</label>
               <ToggleSwitch
                 checked={Boolean(modules.videoInArticle)}
-                onChange={() => handleModuleToggle("videoInArticle")}
+                onChange={() => handleModuleToggle('videoInArticle')}
                 onLabel="Ativado"
                 offLabel="Desativado"
               />
@@ -170,7 +169,7 @@ const ConfigRepository: React.FC = () => {
               <label>Anchor Ads (Sticky Footer)</label>
               <ToggleSwitch
                 checked={Boolean(modules.anchorAds)}
-                onChange={() => handleModuleToggle("anchorAds")}
+                onChange={() => handleModuleToggle('anchorAds')}
                 onLabel="Ativado"
                 offLabel="Desativado"
               />
@@ -179,7 +178,7 @@ const ConfigRepository: React.FC = () => {
               <label>Selos</label>
               <ToggleSwitch
                 checked={Boolean(modules.selo)}
-                onChange={() => handleModuleToggle("selo")}
+                onChange={() => handleModuleToggle('selo')}
                 onLabel="Ativado"
                 offLabel="Desativado"
               />

@@ -108,7 +108,7 @@ Tipos aceitos: `feat`, `fix`, `chore`, `docs`, `style`, `refactor`, `test`, `ci`
 
 ### Das regras definidas às regras obrigatórias
 
-As regras entram **antes** de serem obrigatórias, de propósito. Os componentes fornecidos ainda não passam nelas (53 problemas de lint, 38 arquivos fora do padrão de formatação), e torná-las obrigatórias agora bloquearia os próprios PRs que as corrigem:
+As regras entram **antes** de serem obrigatórias, de propósito. Os componentes fornecidos ainda não passavam nelas (53 problemas de lint e 37 arquivos fora do padrão de formatação, estes resolvidos na TASK-05), e torná-las obrigatórias agora bloquearia os próprios PRs que as corrigem:
 
 1. **TASK-04**: regras definidas (este PR).
 2. **TASK-05**: formatação dos componentes fornecidos (só Prettier).
@@ -156,7 +156,14 @@ As imagens de `public/` são idênticas byte a byte. A pasta `public/layout/` ve
 
 ### Alterações nos componentes
 
-_Nenhuma até o momento. Cada alteração será listada aqui com o arquivo, o que mudou, o motivo e o PR correspondente._
+Toda alteração em um componente fornecido é listada aqui, com o motivo e o PR correspondente.
+
+| Arquivo(s)                                       | O que mudou                                                                                                           | Motivo                                                                                                                                                                                            | PR      |
+| ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
+| 37 dos 40 arquivos (`.tsx`, `.ts` e `.scss`)     | formatação automática com Prettier: aspas, `;`, indentação e quebras de linha                                         | padronizar com o restante do código e isolar a mudança de forma num PR próprio, para que os diffs das alterações reais fiquem limpos                                                              | TASK-05 |
+| todos os 55 arquivos (`components/` e `public/`) | permissão de arquivo: removida a marcação de executável (`100755` → `100644`), sem nenhuma linha de conteúdo alterada | a marcação não vem do material enviado: a pasta do Windows, lida pelo WSL, expõe todo arquivo como executável, e a cópia da TASK-03 herdou isso. Código-fonte e imagens não devem ser executáveis | TASK-05 |
+
+**Como foi garantido que a formatação não mudou comportamento:** cada arquivo foi comparado antes e depois. Nos `.ts`/`.tsx`, a árvore sintática (AST) gerada pelo TypeScript é idêntica, desconsiderando só parênteses em volta de JSX e espaços que o React ignora. Nos `.scss`, o CSS compilado pelo Sass é idêntico. Resultado: **37/37 equivalentes**. Os outros 3 arquivos (`CardProject.tsx` e os `styles.module.scss` de `ChangeHistory` e `TagInput`) já estavam no padrão e não mudaram.
 
 ## Processo de desenvolvimento
 
@@ -177,3 +184,4 @@ O trabalho foi quebrado em pequenas tasks, cada uma entregue em um Pull Request 
 | TASK-02 | Front-end base: Vite 8 + React 18 + TypeScript strict, dependências dos componentes e política de scripts de instalação |
 | TASK-03 | Importação dos componentes e assets fornecidos, sem alterações                                                          |
 | TASK-04 | Padronização de código: ESLint, Prettier, commitlint e template de PR; Node 22.13 como piso                             |
+| TASK-05 | Formatação dos componentes fornecidos com Prettier, com equivalência comprovada (AST e CSS compilado)                   |
