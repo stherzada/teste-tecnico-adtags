@@ -23,7 +23,7 @@ const ModalDelete: React.FC<IModalDeleteProps> = ({
 }) => {
   return (
     <div className={styles.modal_delete}>
-      <div onClick={closeConfirmModal} className={styles.modal_overlay}></div>
+      <div onClick={closeConfirmModal} className={styles.modal_overlay} aria-hidden="true"></div>
       <div className={styles.confirm_delete}>
         <div className={styles.header_modal}>
           <div className={styles.header_text}>
@@ -31,9 +31,14 @@ const ModalDelete: React.FC<IModalDeleteProps> = ({
             <h4>{headerName ?? 'Excluir item Permanentemente'}</h4>
           </div>
 
-          <span style={{ cursor: 'pointer' }} onClick={closeConfirmModal}>
+          <button
+            type="button"
+            className={styles.close_button}
+            aria-label="Fechar"
+            onClick={closeConfirmModal}
+          >
             {Icons['IcClose']}
-          </span>
+          </button>
         </div>
         <div className={styles.text}>
           <p>
