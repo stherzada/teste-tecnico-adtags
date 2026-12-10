@@ -4,6 +4,7 @@
   --grey-100: #fafbfc;
   --grey-200: #f5f6f8;
   --grey-300: #d9dde4;
+  --grey-350: #c1cad3;
   --grey-400: #afb6bd;
   --grey-500: #696f77;
   --grey-600: #373f4a;
@@ -16,6 +17,9 @@
   --blue-500: #3255e2;
   --blue-600: #2843b5;
   --blue-700: #1a2151;
+
+  --red-100: #fdecee;
+  --red-500: #d7001e;
 
   --border-radius-sm: 4px;
   --border-radius-md: 8px;
@@ -73,6 +77,10 @@ button,
 input,
 textarea {
   font: inherit;
+}
+
+button:not(:disabled) {
+  cursor: pointer;
 }
 
 img,

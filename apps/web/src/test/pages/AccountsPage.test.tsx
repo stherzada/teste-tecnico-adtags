@@ -34,7 +34,7 @@ describe('AccountsPage', () => {
   it('avisa que está carregando e depois lista as contas da API, na ordem recebida', async () => {
     renderPage();
 
-    expect(screen.getByRole('status')).toHaveTextContent('Carregando contas…');
+    expect(screen.getByText('Carregando contas…')).toHaveAttribute('role', 'status');
 
     const list = await findAccountList();
     const links = within(list)
@@ -42,7 +42,7 @@ describe('AccountsPage', () => {
       .map((item) => within(item).getByRole('link').getAttribute('aria-label'));
 
     expect(links).toEqual(seedAccounts.map((account) => `Acessar conta ${account.name}`));
-    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    expect(screen.queryByText('Carregando contas…')).not.toBeInTheDocument();
   });
 
   it('leva cada card para o endereço da conta', async () => {

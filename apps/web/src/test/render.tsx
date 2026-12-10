@@ -3,7 +3,15 @@ import { render } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { MemoryRouter } from 'react-router-dom';
 
-export function renderWithProviders(ui: ReactElement, { route = '/contas' } = {}) {
+interface RenderOptions {
+  route?: string;
+  container?: HTMLElement;
+}
+
+export function renderWithProviders(
+  ui: ReactElement,
+  { route = '/contas', container }: RenderOptions = {},
+) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
@@ -12,5 +20,6 @@ export function renderWithProviders(ui: ReactElement, { route = '/contas' } = {}
     <QueryClientProvider client={queryClient}>
       <MemoryRouter initialEntries={[route]}>{ui}</MemoryRouter>
     </QueryClientProvider>,
+    { container },
   );
 }

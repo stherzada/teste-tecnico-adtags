@@ -1,13 +1,26 @@
 import type { Account } from '@adtags/shared';
+import { useState } from 'react';
+import { createPortal } from 'react-dom';
 
 import Button from '../components/Button/button';
 import CardAccount from '../components/CardAccount/CardAccount';
+import AccountModal from '../components/CreateAccountModal/CreateAccountModal';
 import { Icons } from '../components/Icons/Icons';
-import { useAccounts } from '../features/accounts/api';
+import { useAccounts, useCreateAccount, useUpdateAccount } from '../features/accounts/api';
 import { useAccountMenu } from '../features/accounts/useAccountMenu';
 import styles from './AccountsPage.module.scss';
 
 const SKELETON_CARDS = 4;
+const ADD_ACCOUNT_BUTTON_ID = 'add-account-button';
+
+type EditableAccount = Pick<Account, 'id' | 'name' | 'description'>;
+type DialogState = { type: 'create' } | { type: 'edit'; account: EditableAccount } | null;
+
+function accountToggle(accountId: number) {
+  return document.querySelector<HTMLElement>(
+    `[data-account-id="${accountId}"] button[aria-expanded]`,
+  );
+}
 
 function AccountsSkeleton() {
   return (
@@ -26,22 +39,28 @@ function AccountsSkeleton() {
 
 interface AccountsListProps {
   accounts: Account[];
+  onEdit: (account: EditableAccount) => void;
 }
 
-function AccountsList({ accounts }: AccountsListProps) {
+function AccountsList({ accounts, onEdit }: AccountsListProps) {
   const menu = useAccountMenu();
+
+  const handleEdit = (id: number, name: string, description: string) => {
+    menu.close();
+    onEdit({ id, name, description });
+  };
 
   return (
     <ul className={styles.grid}>
       {accounts.map((account) => (
-        <li key={account.id}>
+        <li key={account.id} data-account-id={account.id}>
           <CardAccount
             id={account.id}
             name={account.name}
             description={account.description}
             selectedId={menu.openId}
             handleEditAccount={menu.toggle}
-            editModal={menu.close}
+            editModal={handleEdit}
             handleDeleteAccount={menu.close}
           />
         </li>
@@ -52,6 +71,37 @@ function AccountsList({ accounts }: AccountsListProps) {
 
 export function AccountsPage() {
   const accounts = useAccounts();
+  const [dialog, setDialog] = useState<DialogState>(null);
+  const [announcement, setAnnouncement] = useState('');
+
+  const createAccount = useCreateAccount({
+    onSaved: (account) => setAnnouncement(`Conta “${account.name}” criada.`),
+  });
+  const editAccount = useUpdateAccount({
+    onSaved: (account) => setAnnouncement(`Conta “${account.name}” atualizada.`),
+  });
+
+  const closeDialog = (target: DialogState) => {
+    setDialog((current) => (current === target ? null : current));
+  };
+
+  const openCreate = () => {
+    setAnnouncement('');
+    setDialog({ type: 'create' });
+  };
+
+  const openEdit = (account: EditableAccount) => {
+    setAnnouncement('');
+    setDialog({ type: 'edit', account });
+  };
+
+  const returnFocus = () => {
+    if (dialog?.type === 'edit') {
+      const toggle = accountToggle(dialog.account.id);
+      if (toggle) return toggle;
+    }
+    return document.getElementById(ADD_ACCOUNT_BUTTON_ID);
+  };
 
   let content;
   if (accounts.isPending) {
@@ -77,7 +127,7 @@ export function AccountsPage() {
       </div>
     );
   } else {
-    content = <AccountsList accounts={accounts.data} />;
+    content = <AccountsList accounts={accounts.data} onEdit={openEdit} />;
   }
 
   return (
@@ -87,9 +137,30 @@ export function AccountsPage() {
           <h1>Contas</h1>
           <p>Selecione uma conta para começar.</p>
         </div>
-        <Button mode="tertiary" text="Adicionar conta" icon={Icons.icPlus} />
+        <Button
+          id={ADD_ACCOUNT_BUTTON_ID}
+          mode="tertiary"
+          text="Adicionar conta"
+          icon={Icons.icPlus}
+          onClick={openCreate}
+        />
       </div>
       {content}
+      <p role="status" aria-live="polite" className="visually-hidden">
+        {announcement}
+      </p>
+      {dialog &&
+        createPortal(
+          <AccountModal
+            key={dialog.type === 'edit' ? `edit-${dialog.account.id}` : 'create'}
+            closeModal={() => closeDialog(dialog)}
+            createAccount={createAccount}
+            editAccount={editAccount}
+            editedAccount={dialog.type === 'edit' ? dialog.account : null}
+            returnFocus={returnFocus}
+          />,
+          document.body,
+        )}
     </>
   );
 }

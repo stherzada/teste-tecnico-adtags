@@ -1,5 +1,6 @@
 .addAccountModal {
-  position: absolute;
+  position: fixed;
+  z-index: 100;
   top: 0;
   right: 0;
   bottom: 0;
@@ -14,11 +15,12 @@
     background-color: white;
     border-radius: var(--border-radius-md);
     box-shadow: 0px 0px 20px 0px #56606b29;
-    width: 497px;
-    height: 394px;
+    width: min(497px, calc(100% - 32px));
+    max-height: calc(100% - 32px);
+    overflow-y: auto;
     display: flex;
     flex-direction: column;
-    padding: 20px 0px;
+    padding: 20px 0px 0px;
 
     .headerModal {
       padding: 0px 24px 20px;
@@ -42,10 +44,15 @@
         margin-left: auto;
       }
     }
+    .form {
+      display: flex;
+      flex-direction: column;
+    }
+
     .bodyModal {
       display: flex;
       flex-direction: column;
-      gap: 24px;
+      gap: 30px;
       padding: 24px;
       border-bottom: 1px solid var(--grey-200);
 
@@ -57,6 +64,12 @@
           font-size: 14px;
           font-weight: 700;
           color: var(--grey-700);
+
+          .required {
+            margin-left: 2px;
+            font-size: inherit;
+            color: var(--red-500);
+          }
         }
 
         input {
@@ -65,15 +78,20 @@
           border-radius: var(--border-radius-sm);
           border: 1px solid var(--grey-300);
           padding: 9px 12px;
-          margin: 4px 0px;
+          margin: 7px 0px 4px;
 
           font-size: 16px;
           color: var(--grey-600);
 
-          &:placeholder {
+          &::placeholder {
             font-size: 16px;
             font-weight: 400;
-            color: var(--grey-300);
+            color: var(--grey-350);
+            opacity: 1;
+          }
+
+          &[aria-invalid='true'] {
+            border-color: var(--red-500);
           }
         }
 
@@ -82,6 +100,18 @@
           font-weight: 400;
           color: var(--grey-600);
         }
+
+        .error {
+          color: var(--red-500);
+        }
+      }
+
+      .formError {
+        padding: 12px;
+        border-radius: var(--border-radius-sm);
+        background-color: var(--red-100);
+        font-size: 14px;
+        color: var(--red-500);
       }
     }
     .footerModal {
