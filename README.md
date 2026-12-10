@@ -195,6 +195,7 @@ Testes com **Vitest** em todo o monorepo: no front, **Testing Library** + **jsdo
 | `apps/api/test/app.test.ts`       | `/api/health`, ausência do `X-Powered-By`, 404 e JSON malformado no formato de erro padrão                                                                                                                                                 |
 | `apps/api/test/env.test.ts`       | conversão e validação do `.env`, mensagens com o valor recebido, todas as variáveis ausentes listadas de uma vez                                                                                                                           |
 | `apps/api/test/database.test.ts`  | migrations, seed na ordem do layout, reabertura sem duplicar, regras da tabela (nome único sem diferenciar maiúsculas, limites de tamanho) e `db:reset` com outra conexão aberta                                                           |
+| `apps/api/test/shutdown.test.ts`  | encerramento: a requisição em andamento termina antes de o banco fechar; requisição travada não impede a saída                                                                                                                             |
 | `apps/api/test/server.test.ts`    | **processo real**: encerra com código 1 com `.env` inválido e com porta ocupada; com configuração válida, sobe e responde; o próprio script `dev` sobe a API e, no Ctrl+C, **fecha o banco**; o script `db:reset` recria o banco           |
 
 **Imports de `public/` nos testes:** os componentes importam imagens por caminho absoluto (`import iconCard from '/ic-card.png'`). No app, o Vite transforma isso na URL `/ic-card.png`; no Vitest do **Windows**, o caminho virava `file:///ic-card.png`, inválido sem letra de unidade, e as suítes nem carregavam. Um plugin no `vite.config.ts`, ativo **somente em modo de teste**, resolve esses imports para a mesma URL que o Vite gera no app, sem alterar os componentes. Um teste confere que a imagem do card recebe `src="/ic-card.png"`.
@@ -258,6 +259,11 @@ A versão 12 funciona desde o Node 20, e o script dela baixa um binário pronto 
 **Trocou a versão do Node?** O binário baixado é específico de cada versão principal do Node. Ao trocar, por exemplo, do 22 para o 24, rode `npm rebuild better-sqlite3` (ou apague a `node_modules` e rode `npm install`). Sem isso, a API acusa `was compiled against a different Node.js version`.
 
 **Encerramento limpo:** no Ctrl+C a API fecha o banco antes de sair. Isso exigiu um cuidado: no modo watch, a API recebe o sinal **duas vezes** (do terminal e do watcher do Node), e, com o banco dentro de `apps/api` (o caso do `data/`), o segundo chega enquanto o banco está fechando. Isso se reproduz sempre; com o banco fora de `apps/api`, nunca. Com `process.once`, o primeiro sinal removia o listener, o Node voltava ao comportamento padrão e o segundo matava o processo no meio do fechamento, deixando os arquivos `-wal`/`-shm` para trás. O encerramento agora usa `process.on` com uma trava contra execução dupla. Há um teste que reproduz o cenário real e falha com a versão antiga.
+
+O encerramento também **espera as requisições em andamento** (`src/shutdown.ts`): para de aceitar conexões, deixa as respostas em curso terminarem e só então fecha o banco e sai. Fechar o banco antes cortaria uma requisição que ainda o estivesse usando. Duas salvaguardas completam isso:
+
+- conexões _keep-alive_ que ficam ociosas durante o encerramento são liberadas, para o Ctrl+C não esperar o navegador soltá-las;
+- uma requisição travada não segura o encerramento: após 5 segundos, as conexões restantes são fechadas.
 
 ### Endpoints
 
