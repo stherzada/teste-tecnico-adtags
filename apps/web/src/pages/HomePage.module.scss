@@ -78,6 +78,16 @@
   }
 }
 
+.noAd {
+  margin-top: 24px;
+  padding: 16px;
+  border-radius: var(--border-radius-md);
+  background-color: var(--red-100);
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--red-500);
+}
+
 .howTo {
   margin-top: 40px;
 

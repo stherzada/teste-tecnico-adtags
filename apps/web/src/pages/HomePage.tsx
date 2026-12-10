@@ -31,7 +31,7 @@ export function HomePage() {
       <dl className={styles.status}>
         <div>
           <dt>Formato entregue</dt>
-          <dd>{status.format ?? 'carregando…'}</dd>
+          <dd>{status.format ?? (status.noAdArrived ? 'nenhum' : 'carregando…')}</dd>
         </div>
         <div>
           <dt>Refreshes</dt>
@@ -42,6 +42,17 @@ export function HomePage() {
           <dd>{status.nextRefreshIn === null ? '–' : `${status.nextRefreshIn}s`}</dd>
         </div>
       </dl>
+
+      <div role="status">
+        {status.noAdArrived && (
+          <p className={styles.noAd}>
+            <strong>Nenhum anúncio chegou até agora.</strong> Bloqueadores de anúncio e a proteção
+            contra rastreamento do navegador costumam impedir a GPT de buscar anúncios em{' '}
+            <code>securepubads.g.doubleclick.net</code>. Desative o bloqueador para{' '}
+            <code>localhost</code> ou abra numa janela anônima sem extensões e recarregue a página.
+          </p>
+        )}
+      </div>
 
       <section className={styles.howTo} aria-labelledby="como-testar">
         <h2 id="como-testar">Como testar</h2>

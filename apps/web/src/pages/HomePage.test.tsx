@@ -106,4 +106,45 @@ describe('Home', () => {
     expect(gpt.listenerCount('slotRequested')).toBe(0);
     expect(gpt.listenerCount('slotRenderEnded')).toBe(0);
   });
+
+  it('avisa sobre bloqueadores quando nenhum anúncio chega em 10s', () => {
+    installFakeGoogletag();
+    renderWithProviders(<HomePage />, { route: '/' });
+
+    act(() => vi.advanceTimersByTime(9999));
+    expect(screen.queryByText('Nenhum anúncio chegou até agora.')).not.toBeInTheDocument();
+
+    act(() => vi.advanceTimersByTime(1));
+    expect(
+      screen.getByText('Nenhum anúncio chegou até agora.').closest('[role="status"]'),
+    ).not.toBeNull();
+    expect(statusValue('Formato entregue')).toHaveTextContent('nenhum');
+  });
+
+  it('não avisa quando o anúncio chega', () => {
+    const gpt = installFakeGoogletag();
+    renderWithProviders(<HomePage />, { route: '/' });
+
+    act(() => {
+      gpt.emit('slotRequested', SLOT_ID);
+      gpt.emit('slotRenderEnded', SLOT_ID, { isEmpty: false, size: [728, 90] });
+    });
+    act(() => vi.advanceTimersByTime(20000));
+
+    expect(screen.queryByText('Nenhum anúncio chegou até agora.')).not.toBeInTheDocument();
+  });
+
+  it('também avisa quando a GPT só responde sem anúncio', () => {
+    const gpt = installFakeGoogletag();
+    renderWithProviders(<HomePage />, { route: '/' });
+
+    act(() => {
+      gpt.emit('slotRequested', SLOT_ID);
+      gpt.emit('slotRenderEnded', SLOT_ID, { isEmpty: true });
+    });
+    act(() => vi.advanceTimersByTime(10000));
+
+    expect(screen.getByText('Nenhum anúncio chegou até agora.')).toBeInTheDocument();
+    expect(statusValue('Formato entregue')).toHaveTextContent('sem anúncio');
+  });
 });

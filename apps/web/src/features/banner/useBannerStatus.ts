@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 
 export const BANNER_SLOT_ID = 'banner-gpt-qa1-slot';
 export const BANNER_REFRESH_INTERVAL_MS = 30000;
+export const NO_AD_TIMEOUT_MS = 10000;
 
 type SlotEvent = googletag.events.SlotRequestedEvent | googletag.events.SlotRenderEndedEvent;
 
@@ -19,6 +20,8 @@ export function useBannerStatus() {
   const [requests, setRequests] = useState(0);
   const [lastRequestAt, setLastRequestAt] = useState<number | null>(null);
   const [now, setNow] = useState(() => Date.now());
+  const [waitedTooLong, setWaitedTooLong] = useState(false);
+  const [adArrived, setAdArrived] = useState(false);
 
   useEffect(() => {
     const gpt = (window.googletag =
@@ -32,7 +35,9 @@ export function useBannerStatus() {
     };
 
     const handleRenderEnded = (event: googletag.events.SlotRenderEndedEvent) => {
-      if (isBannerSlot(event)) setFormat(formatSize(event));
+      if (!isBannerSlot(event)) return;
+      setFormat(formatSize(event));
+      if (!event.isEmpty) setAdArrived(true);
     };
 
     gpt.cmd.push(() => {
@@ -55,8 +60,14 @@ export function useBannerStatus() {
     return () => window.clearInterval(timer);
   }, []);
 
+  useEffect(() => {
+    const timer = window.setTimeout(() => setWaitedTooLong(true), NO_AD_TIMEOUT_MS);
+    return () => window.clearTimeout(timer);
+  }, []);
+
   return {
     format,
+    noAdArrived: waitedTooLong && !adArrived,
     refreshes: Math.max(0, requests - 1),
     nextRefreshIn:
       lastRequestAt === null
