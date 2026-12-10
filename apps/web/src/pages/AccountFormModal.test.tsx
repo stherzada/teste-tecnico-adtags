@@ -6,10 +6,10 @@ import { http, HttpResponse } from 'msw';
 import { StrictMode } from 'react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { AccountsPage } from '../../pages/AccountsPage';
-import { makeAccount, seedAccounts } from '../msw/handlers';
-import { server } from '../msw/server';
-import { renderWithProviders } from '../render';
+import { AccountsPage } from './AccountsPage';
+import { makeAccount, seedAccounts } from '../test/msw/handlers';
+import { server } from '../test/msw/server';
+import { renderWithProviders } from '../test/render';
 
 let accounts: Account[];
 let requests: { method: string; url: string; body: unknown }[];
@@ -164,7 +164,7 @@ describe('modal de conta', () => {
       }),
     ]);
     expect(screen.getByRole('link', { name: 'Acessar conta Time Mobile' })).toBeInTheDocument();
-    expect(screen.getByText('Conta “Time Mobile” criada.')).toHaveAttribute('role', 'status');
+    expect(screen.getByRole('status')).toHaveTextContent('Conta “Time Mobile” criada.');
     expect(screen.getByRole('button', { name: 'Adicionar conta' })).toHaveFocus();
     expect(document.getElementById('root')).not.toHaveAttribute('inert');
   });

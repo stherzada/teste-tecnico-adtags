@@ -3,11 +3,11 @@ import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 
-import { CONNECTION_ERROR_MESSAGE } from '../../api/http';
-import { AccountsPage } from '../../pages/AccountsPage';
-import { makeAccount, seedAccounts } from '../msw/handlers';
-import { server } from '../msw/server';
-import { renderWithProviders } from '../render';
+import { CONNECTION_ERROR_MESSAGE } from '../services/http';
+import { AccountsPage } from './AccountsPage';
+import { makeAccount, seedAccounts } from '../test/msw/handlers';
+import { server } from '../test/msw/server';
+import { renderWithProviders } from '../test/render';
 
 function renderPage() {
   return renderWithProviders(<AccountsPage />);

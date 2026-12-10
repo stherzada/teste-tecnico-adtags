@@ -4,7 +4,7 @@ import '@fontsource-variable/inter';
 
 import './styles/global.scss';
 
-import App from './App';
+import App from './app/App';
 
 const rootElement = document.getElementById('root');
 

@@ -6,15 +6,26 @@ import Button from '../components/Button/button';
 import CardAccount from '../components/CardAccount/CardAccount';
 import AccountModal from '../components/CreateAccountModal/CreateAccountModal';
 import { Icons } from '../components/Icons/Icons';
-import { useAccounts, useCreateAccount, useUpdateAccount } from '../features/accounts/api';
+import ModalDelete from '../components/ModalDelete/ModalDelete';
+import {
+  useAccounts,
+  useCreateAccount,
+  useDeleteAccount,
+  useUpdateAccount,
+} from '../features/accounts/api';
 import { useAccountMenu } from '../features/accounts/useAccountMenu';
+import { callToastify } from '../utils/toastify';
 import styles from './AccountsPage.module.scss';
 
 const SKELETON_CARDS = 4;
 const ADD_ACCOUNT_BUTTON_ID = 'add-account-button';
 
 type EditableAccount = Pick<Account, 'id' | 'name' | 'description'>;
-type DialogState = { type: 'create' } | { type: 'edit'; account: EditableAccount } | null;
+type DialogState =
+  | { type: 'create' }
+  | { type: 'edit'; account: EditableAccount }
+  | { type: 'delete'; account: EditableAccount; neighborId: number | null }
+  | null;
 
 function accountToggle(accountId: number) {
   return document.querySelector<HTMLElement>(
@@ -40,14 +51,24 @@ function AccountsSkeleton() {
 interface AccountsListProps {
   accounts: Account[];
   onEdit: (account: EditableAccount) => void;
+  onDelete: (account: EditableAccount, neighborId: number | null) => void;
 }
 
-function AccountsList({ accounts, onEdit }: AccountsListProps) {
+function AccountsList({ accounts, onEdit, onDelete }: AccountsListProps) {
   const menu = useAccountMenu();
 
   const handleEdit = (id: number, name: string, description: string) => {
     menu.close();
     onEdit({ id, name, description });
+  };
+
+  const handleDelete = (id: number) => {
+    menu.close();
+    const index = accounts.findIndex((account) => account.id === id);
+    if (index === -1) return;
+    const { name, description } = accounts[index];
+    const neighbor = accounts[index + 1] ?? accounts[index - 1];
+    onDelete({ id, name, description }, neighbor?.id ?? null);
   };
 
   return (
@@ -61,7 +82,7 @@ function AccountsList({ accounts, onEdit }: AccountsListProps) {
             selectedId={menu.openId}
             handleEditAccount={menu.toggle}
             editModal={handleEdit}
-            handleDeleteAccount={menu.close}
+            handleDeleteAccount={handleDelete}
           />
         </li>
       ))}
@@ -72,13 +93,21 @@ function AccountsList({ accounts, onEdit }: AccountsListProps) {
 export function AccountsPage() {
   const accounts = useAccounts();
   const [dialog, setDialog] = useState<DialogState>(null);
-  const [announcement, setAnnouncement] = useState('');
+  const notify = (message: string) => callToastify({ message, status: 'success' });
 
   const createAccount = useCreateAccount({
-    onSaved: (account) => setAnnouncement(`Conta “${account.name}” criada.`),
+    onSaved: (account) => notify(`Conta “${account.name}” criada.`),
   });
   const editAccount = useUpdateAccount({
-    onSaved: (account) => setAnnouncement(`Conta “${account.name}” atualizada.`),
+    onSaved: (account) => notify(`Conta “${account.name}” atualizada.`),
+  });
+  const deleteAccount = useDeleteAccount({
+    onDeleted: (outcome, account) =>
+      notify(
+        outcome === 'deleted'
+          ? `Conta “${account.name}” excluída.`
+          : `A conta “${account.name}” já tinha sido excluída.`,
+      ),
   });
 
   const closeDialog = (target: DialogState) => {
@@ -86,21 +115,32 @@ export function AccountsPage() {
   };
 
   const openCreate = () => {
-    setAnnouncement('');
     setDialog({ type: 'create' });
   };
 
   const openEdit = (account: EditableAccount) => {
-    setAnnouncement('');
     setDialog({ type: 'edit', account });
   };
 
+  const openDelete = (account: EditableAccount, neighborId: number | null) => {
+    setDialog({ type: 'delete', account, neighborId });
+  };
+
   const returnFocus = () => {
-    if (dialog?.type === 'edit') {
+    if (dialog?.type === 'edit' || dialog?.type === 'delete') {
       const toggle = accountToggle(dialog.account.id);
       if (toggle) return toggle;
     }
+    if (dialog?.type === 'delete' && dialog.neighborId !== null) {
+      const neighbor = accountToggle(dialog.neighborId);
+      if (neighbor) return neighbor;
+    }
     return document.getElementById(ADD_ACCOUNT_BUTTON_ID);
+  };
+
+  const confirmDelete = async (target: Extract<DialogState, { type: 'delete' }>) => {
+    await deleteAccount.mutateAsync(target.account);
+    closeDialog(target);
   };
 
   let content;
@@ -127,7 +167,7 @@ export function AccountsPage() {
       </div>
     );
   } else {
-    content = <AccountsList accounts={accounts.data} onEdit={openEdit} />;
+    content = <AccountsList accounts={accounts.data} onEdit={openEdit} onDelete={openDelete} />;
   }
 
   return (
@@ -146,10 +186,19 @@ export function AccountsPage() {
         />
       </div>
       {content}
-      <p role="status" aria-live="polite" className="visually-hidden">
-        {announcement}
-      </p>
-      {dialog &&
+      {dialog?.type === 'delete' &&
+        createPortal(
+          <ModalDelete
+            key={`delete-${dialog.account.id}`}
+            headerName="Excluir conta permanentemente"
+            selectedName={dialog.account.name}
+            closeConfirmModal={() => closeDialog(dialog)}
+            handleDelete={() => confirmDelete(dialog)}
+            returnFocus={returnFocus}
+          />,
+          document.body,
+        )}
+      {(dialog?.type === 'create' || dialog?.type === 'edit') &&
         createPortal(
           <AccountModal
             key={dialog.type === 'edit' ? `edit-${dialog.account.id}` : 'create'}

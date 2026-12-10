@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import Footer from '../../components/Footer/Footer';
+import Footer from './Footer';
 
 afterEach(() => {
   vi.useRealTimers();
