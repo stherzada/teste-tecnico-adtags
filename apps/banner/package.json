@@ -5,10 +5,12 @@
   "type": "module",
   "scripts": {
     "dev": "node scripts/serve-demo.mjs",
+    "build": "esbuild src/banner-gpt.js --minify --outfile=dist/banner-gpt.min.js",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },
   "devDependencies": {
+    "esbuild": "^0.28.2",
     "jsdom": "^29.1.1",
     "vitest": "^5.1.2"
   }
