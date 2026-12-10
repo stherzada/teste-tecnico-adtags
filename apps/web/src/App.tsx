@@ -1,6 +1,9 @@
+import { QueryClientProvider } from '@tanstack/react-query';
+import { useState } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 
 import { AppLayout } from './layout/AppLayout';
+import { createQueryClient } from './lib/query-client';
 import { AccountsPage } from './pages/AccountsPage';
 
 export function AppRoutes() {
@@ -15,10 +18,14 @@ export function AppRoutes() {
 }
 
 function App() {
+  const [queryClient] = useState(createQueryClient);
+
   return (
-    <BrowserRouter>
-      <AppRoutes />
-    </BrowserRouter>
+    <QueryClientProvider client={queryClient}>
+      <BrowserRouter>
+        <AppRoutes />
+      </BrowserRouter>
+    </QueryClientProvider>
   );
 }
 
