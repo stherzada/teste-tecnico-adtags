@@ -1,6 +1,30 @@
 import iconCard from '/ic-card.png';
 
 export const Icons = {
+  IcLogout: (
+    <svg
+      width="20"
+      height="20"
+      viewBox="0 0 20 20"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      aria-hidden="true"
+    >
+      <path
+        d="M8 3.25H4.75C3.92157 3.25 3.25 3.92157 3.25 4.75V15.25C3.25 16.0784 3.92157 16.75 4.75 16.75H8"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+      />
+      <path
+        d="M13 6.5L16.5 10L13 13.5M16.25 10H7.75"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  ),
   icCode: (
     <svg width="16" height="17" viewBox="0 0 16 17" fill="none" xmlns="http://www.w3.org/2000/svg">
       <path
