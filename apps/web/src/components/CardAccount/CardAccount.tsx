@@ -15,11 +15,13 @@ const CardAccount: React.FC<ICardAccountProps> = ({
   return (
     <div className={styles.cardAccount}>
       <header>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', width: '100%' }}>
-          <img src={Icons['iconCard']} alt="Ícone do card" />
+        <div
+          style={{ display: 'flex', alignItems: 'center', gap: '1rem', width: '100%', minWidth: 0 }}
+        >
+          <img src={Icons['iconCard']} alt="" />
           <div className={styles.textWrapper}>
-            <p>{name}</p>
-            <span>{description}</span>
+            <p title={name}>{name}</p>
+            <span title={description}>{description}</span>
           </div>
         </div>
         <div className={styles.dropdown}>
@@ -46,7 +48,9 @@ const CardAccount: React.FC<ICardAccountProps> = ({
           )}
         </div>
       </header>
-      <Link to={`/contas/${name}/${id}`}>Acessar {Icons['iconArrowRight']}</Link>
+      <Link to={`/contas/${name}/${id}`} aria-label={`Acessar conta ${name}`}>
+        Acessar {Icons['iconArrowRight']}
+      </Link>
     </div>
   );
 };

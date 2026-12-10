@@ -30,7 +30,8 @@
   "allowScripts": {
     "@parcel/watcher": false,
     "esbuild": false,
-    "better-sqlite3": true
+    "better-sqlite3": true,
+    "msw": false
   },
   "devDependencies": {
     "@commitlint/cli": "^21.3.0",
