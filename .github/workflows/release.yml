@@ -1,0 +1,80 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*.*.*']
+  pull_request:
+    paths:
+      - .github/workflows/release.yml
+      - apps/banner/**
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+env:
+  HUSKY: 0
+
+jobs:
+  ci:
+    name: CI
+    if: github.ref_type == 'tag'
+    uses: ./.github/workflows/ci.yml
+
+  package:
+    name: Empacotar
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Testa o banner minificado
+        run: npm test -w @adtags/banner
+        env:
+          BANNER_FILE: dist/banner-gpt.min.js
+      - name: Monta os arquivos do release
+        run: |
+          mkdir release
+          cp apps/banner/src/banner-gpt.js apps/banner/dist/banner-gpt.min.js release/
+          (cd apps/web/dist && zip -qr ../../../release/web-dist.zip .)
+          (cd release && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt)
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release
+          path: release/
+          if-no-files-found: error
+
+  publish:
+    name: Publicar
+    if: github.ref_type == 'tag'
+    needs: [ci, package]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Confere que a tag aponta para um commit da main
+        run: |
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main || {
+            echo "::error::A tag $GITHUB_REF_NAME não aponta para um commit da main."
+            exit 1
+          }
+      - uses: actions/download-artifact@v8
+        with:
+          name: release
+          path: release
+      - name: Cria o release com notas automáticas
+        run: gh release create "$GITHUB_REF_NAME" release/* --verify-tag --generate-notes --title "$GITHUB_REF_NAME"
+        env:
+          GH_TOKEN: ${{ github.token }}
