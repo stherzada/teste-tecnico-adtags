@@ -106,13 +106,13 @@ Monorepo com **npm workspaces**: um único `npm install` na raiz instala as depe
 
 As regras da conta são definidas **uma vez** e usadas pela API (validação das requisições) e pelo front (validação do formulário). Assim, os dois lados não podem divergir: o limite de 50 caracteres do nome ou a mensagem "Informe o nome da conta." existem num único lugar.
 
-| Export                                           | Uso                                                                                                                                                 |
-| ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `accountInputSchema`                             | schema zod de criação e edição: nome e descrição obrigatórios, sem espaços nas pontas, até 50 e 40 caracteres; campos desconhecidos são descartados |
-| `accountMessages`, `ACCOUNT_*_MAX_LENGTH`        | mensagens e limites, para o front exibir o mesmo texto que a API devolveria                                                                         |
-| `Account`, `AccountInput`, `AccountFormValues`   | tipos da conta (resposta da API), dos dados validados e dos valores do formulário                                                                   |
-| `ApiErrorBody`, `ApiErrorCode`, `isApiErrorBody` | formato de erro da API, tipado nos dois lados                                                                                                       |
-| `toFieldErrors`                                  | converte um erro do zod em `{ campo: mensagem }`, o formato de `fields` nas respostas `VALIDATION_ERROR`                                            |
+| Export                                                                    | Uso                                                                                                                                                                                                                 |
+| ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `accountInputSchema`                                                      | schema zod de criação e edição: nome e descrição obrigatórios, sem espaços nas pontas, até 50 e 40 caracteres; campos desconhecidos são descartados                                                                 |
+| `accountMessages`, `ACCOUNT_*_MAX_LENGTH`                                 | mensagens e limites, para o front exibir o mesmo texto que a API devolveria                                                                                                                                         |
+| `Account`, `AccountInput`, `AccountFormValues`                            | tipos da conta (resposta da API), dos dados validados e dos valores do formulário                                                                                                                                   |
+| `apiErrorBodySchema`, `API_ERROR_CODES`, `ApiErrorBody`, `isApiErrorBody` | formato de erro da API como schema zod, com a lista fechada de códigos; o tipo vem do schema, e o `isApiErrorBody` valida a resposta inteira (código conhecido e `fields` com textos), para o front confiar no tipo |
+| `toFieldErrors`                                                           | converte um erro do zod em `{ campo: mensagem }`, o formato de `fields` nas respostas `VALIDATION_ERROR`                                                                                                            |
 
 **Sem etapa de build no dia a dia.** O `package.json` do pacote usa uma _export condition_:
 
