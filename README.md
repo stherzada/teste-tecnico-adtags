@@ -1,5 +1,7 @@
 # Teste Técnico — AdTags
 
+[![CI](https://github.com/stherzada/teste-tecnico-adtags/actions/workflows/ci.yml/badge.svg)](https://github.com/stherzada/teste-tecnico-adtags/actions/workflows/ci.yml)
+
 Solução do teste técnico para a vaga de Desenvolvedor, composta por duas questões:
 
 | Questão | Descrição                                                                        | Stack                           |
@@ -14,6 +16,8 @@ Solução do teste técnico para a vaga de Desenvolvedor, composta por duas ques
 - [Como rodar](#como-rodar)
 - [Estrutura do repositório](#estrutura-do-repositório)
 - [Padronização de código](#padronização-de-código)
+- [Integração contínua (CI)](#integração-contínua-ci)
+- [Testes](#testes)
 - [Stack do front-end](#stack-do-front-end-appsweb)
 - [Componentes e assets fornecidos](#componentes-e-assets-fornecidos)
 - [Processo de desenvolvimento](#processo-de-desenvolvimento)
@@ -49,6 +53,7 @@ _A API e o banner entram nas próximas tasks; o objetivo final é subir tudo com
 | `npm run dev:web`      | sobe o front-end com Vite em modo desenvolvimento                          |
 | `npm run build`        | gera o build de produção de todos os workspaces                            |
 | `npm run typecheck`    | checagem de tipos TypeScript (modo `strict`) em todos os workspaces        |
+| `npm test`             | roda os testes (Vitest) de todos os workspaces                             |
 | `npm run lint`         | ESLint em todo o monorepo (`lint:fix` corrige o que for automático)        |
 | `npm run format`       | formata o código com Prettier (`format:check` apenas verifica)             |
 | `npm run lint:commits` | valida as mensagens dos commits da branch atual contra o padrão do projeto |
@@ -108,12 +113,59 @@ Tipos aceitos: `feat`, `fix`, `chore`, `docs`, `style`, `refactor`, `test`, `ci`
 
 ### Das regras definidas às regras obrigatórias
 
-As regras entram **antes** de serem obrigatórias, de propósito. Os componentes fornecidos ainda não passavam nelas (53 problemas de lint e 37 arquivos fora do padrão de formatação, estes resolvidos na TASK-05), e torná-las obrigatórias agora bloquearia os próprios PRs que as corrigem:
+As regras entraram **antes** de serem obrigatórias, de propósito: os componentes fornecidos não passavam nelas (53 problemas de lint e 37 arquivos fora do padrão de formatação), e torná-las obrigatórias de imediato bloquearia os próprios PRs que as corrigiram:
 
-1. **TASK-04**: regras definidas (este PR).
-2. **TASK-05**: formatação dos componentes fornecidos (só Prettier).
+1. **TASK-04**: regras definidas.
+2. **TASK-05**: formatação dos componentes fornecidos.
 3. **TASK-06**: correções de lint e tipos nos componentes.
-4. **TASK-07**: regras passam a ser **obrigatórias**: hooks de git locais (Husky + lint-staged + commitlint) e pipeline de CI bloqueando o merge.
+4. **TASK-07**: regras **obrigatórias**, localmente (hooks de git) e no GitHub (CI bloqueando o merge).
+
+### Hooks de git (Husky)
+
+Instalados automaticamente pelo `npm install` (script `prepare`):
+
+| Hook         | O que roda                                                                             | Efeito                                                                                     |
+| ------------ | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `pre-commit` | **lint-staged**: `eslint --fix` e `prettier --write` **apenas nos arquivos do commit** | o código entra formatado e sem erros de lint; rápido, porque não analisa o projeto inteiro |
+| `commit-msg` | **commitlint**                                                                         | mensagem fora do padrão `TASK-NN \| tipo: descrição` é recusada antes de virar commit      |
+
+## Integração contínua (CI)
+
+Workflow em `.github/workflows/ci.yml`, executado em todo Pull Request e em todo push na `main`:
+
+| Job                                                 | O que verifica                                                                                                            |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| **Qualidade**                                       | formatação, lint, typecheck e padrão de **todos os commits do PR**                                                        |
+| **Testes e build**                                  | `npm ci`, testes e build em uma matriz de **4 combinações**: Ubuntu e Windows × Node 22.13.0 (o piso declarado) e Node 24 |
+| **CI ok**                                           | agrega os resultados; é o único check exigido pela proteção da `main`                                                     |
+| **Título do PR** (workflow próprio, `pr-title.yml`) | o título segue o padrão de commits, já que vira a mensagem do merge commit                                                |
+
+**Por que Windows?** Quem avalia pode rodar o projeto no Windows. A matriz já se pagou na primeira execução: os testes passavam no Linux e **falhavam no Windows** (veja [Testes](#testes)).
+
+**Por que testar no Node 22.13.0 exato?** É o piso declarado em `engines`. Se alguma dependência nova exigir uma versão maior, o `npm ci` com `engine-strict` falha no CI, e não na máquina de quem avalia.
+
+**Execuções concorrentes:** num PR, um push novo cancela a execução anterior, que ficou obsoleta. Na `main`, cada commit tem seu próprio grupo de concorrência, então **nenhuma execução é cancelada**, mesmo com merges em sequência, e todo commit da `main` fica com o resultado do CI. Todos os jobs têm `timeout-minutes`, para que um job travado não rode até o limite padrão de 6 horas.
+
+**Por que o título tem um workflow separado?** Para revalidar o título quando ele é editado, é preciso escutar o evento `edited`, que o GitHub dispara também quando só a **descrição** muda. No CI principal, isso rodaria a matriz inteira a cada ajuste de texto e cancelaria execuções em andamento. Separado, é uma checagem de segundos.
+
+**Por que um job agregador ("CI ok")?** Com matriz, cada combinação vira um check separado. Exigir todos na proteção da branch obrigaria a reconfigurá-la a cada mudança na matriz; exigir só o agregador mantém a regra estável.
+
+### Proteção da `main`
+
+- merge só com os checks **CI ok** e **Título do PR** verdes;
+- sem push direto: toda mudança entra por Pull Request;
+- vale também para administradores.
+
+## Testes
+
+Testes com **Vitest** + **Testing Library** em ambiente **jsdom**, em `apps/web/src/test/`. Para não misturar arquivos novos com o material enviado, os testes dos componentes fornecidos ficam fora de `components/`.
+
+| Arquivo                           | O que garante                                                                                                                                                                                                                              |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `components/CardAccount.test.tsx` | nome acessível e `aria-expanded` do botão "⋮"; acionamento por teclado (Tab + Enter); `aria-controls` só com o menu aberto; "Editar" e "Excluir" chamam seus handlers **sem** disparar o botão "⋮" (a mudança de comportamento da TASK-06) |
+| `components/ModalDelete.test.tsx` | pergunta com o nome da conta; fechamento pelo botão "Fechar"; confirmação; overlay oculto das tecnologias assistivas                                                                                                                       |
+
+**Imports de `public/` nos testes:** os componentes importam imagens por caminho absoluto (`import iconCard from '/ic-card.png'`). No app, o Vite transforma isso na URL `/ic-card.png`; no Vitest do **Windows**, o caminho virava `file:///ic-card.png`, inválido sem letra de unidade, e as suítes nem carregavam. Um plugin no `vite.config.ts`, ativo **somente em modo de teste**, resolve esses imports para a mesma URL que o Vite gera no app, sem alterar os componentes. Um teste confere que a imagem do card recebe `src="/ic-card.png"`.
 
 ## Stack do front-end (`apps/web`)
 
@@ -212,3 +264,4 @@ O trabalho foi quebrado em pequenas tasks, cada uma entregue em um Pull Request 
 | TASK-04 | Padronização de código: ESLint, Prettier, commitlint e template de PR; Node 22.13 como piso                                                 |
 | TASK-05 | Formatação dos componentes fornecidos com Prettier, com equivalência comprovada (AST e CSS compilado)                                       |
 | TASK-06 | Componentes fornecidos passando em lint e typecheck: imports diretos, tipos globais, acessibilidade e isolamento dos componentes não usados |
+| TASK-07 | CI no GitHub Actions (Ubuntu e Windows × Node 22.13 e 24), hooks de git, Vitest com os primeiros testes e proteção da `main`                |
