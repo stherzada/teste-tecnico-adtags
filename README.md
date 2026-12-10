@@ -158,11 +158,11 @@ As imagens de `public/` são idênticas byte a byte. A pasta `public/layout/` ve
 
 Toda alteração em um componente fornecido é listada aqui, com o motivo e o PR correspondente.
 
-| Arquivo(s)                                  | O que mudou                                                                   | Motivo                                                                                                                               | PR      |
-| ------------------------------------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ------- |
-| todos (37 arquivos `.tsx`, `.ts` e `.scss`) | formatação automática com Prettier: aspas, `;`, indentação e quebras de linha | padronizar com o restante do código e isolar a mudança de forma num PR próprio, para que os diffs das alterações reais fiquem limpos | TASK-05 |
+| Arquivo(s)                                   | O que mudou                                                                   | Motivo                                                                                                                               | PR      |
+| -------------------------------------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ------- |
+| 37 dos 40 arquivos (`.tsx`, `.ts` e `.scss`) | formatação automática com Prettier: aspas, `;`, indentação e quebras de linha | padronizar com o restante do código e isolar a mudança de forma num PR próprio, para que os diffs das alterações reais fiquem limpos | TASK-05 |
 
-**Como foi garantido que a formatação não mudou comportamento:** cada arquivo foi comparado antes e depois. Nos `.ts`/`.tsx`, a árvore sintática (AST) gerada pelo TypeScript é idêntica, desconsiderando só parênteses em volta de JSX e espaços que o React ignora. Nos `.scss`, o CSS compilado pelo Sass é idêntico. Resultado: **37/37 equivalentes**.
+**Como foi garantido que a formatação não mudou comportamento:** cada arquivo foi comparado antes e depois. Nos `.ts`/`.tsx`, a árvore sintática (AST) gerada pelo TypeScript é idêntica, desconsiderando só parênteses em volta de JSX e espaços que o React ignora. Nos `.scss`, o CSS compilado pelo Sass é idêntico. Resultado: **37/37 equivalentes**. Os outros 3 arquivos (`CardProject.tsx` e os `styles.module.scss` de `ChangeHistory` e `TagInput`) já estavam no padrão e não mudaram.
 
 ## Processo de desenvolvimento
 
