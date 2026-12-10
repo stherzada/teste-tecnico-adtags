@@ -41,6 +41,13 @@ export default defineConfig([
   },
 
   {
+    files: ['apps/banner/src/**/*.js'],
+    languageOptions: {
+      globals: globals.browser,
+    },
+  },
+
+  {
     files: ['apps/api/**/*.ts', 'scripts/**/*.mjs'],
     languageOptions: {
       globals: globals.node,
