@@ -55,6 +55,14 @@
           color: #333;
         }
       }
+
+      .close_button {
+        display: flex;
+        padding: 0;
+        border: none;
+        background: none;
+        cursor: pointer;
+      }
     }
 
     .text {

@@ -1,7 +1,8 @@
 import React from 'react';
 
 import styles from './styles.module.scss';
-import { Icons, Button } from '../';
+import Button from '../Button/button';
+import { Icons } from '../Icons/Icons';
 import { useForm } from 'react-hook-form';
 import { UseMutationResult } from '@tanstack/react-query';
 
@@ -47,9 +48,9 @@ const AccountModal: React.FC<IAccountModalProps> = ({
         <header className={styles.headerModal}>
           {Icons['iconPersonAdd']}
           <h2>{editedAccount ? 'Editar conta' : 'Adicionar nova conta'}</h2>
-          <span aria-label="close-button" onClick={closeModal}>
+          <button type="button" aria-label="Fechar" onClick={closeModal}>
             {Icons['IcClose']}
-          </span>
+          </button>
         </header>
         <form className={styles.bodyModal}>
           <div className={styles.input_wrapper}>

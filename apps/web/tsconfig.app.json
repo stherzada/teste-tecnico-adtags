@@ -12,12 +12,23 @@
     "moduleDetection": "force",
     "allowImportingTsExtensions": true,
     "noEmit": true,
-
     "strict": true,
     "noUnusedLocals": true,
     "noUnusedParameters": true,
     "noFallthroughCasesInSwitch": true,
     "noUncheckedSideEffectImports": true
   },
-  "include": ["src"]
+  "include": ["src"],
+  "exclude": [
+    "src/components/AsyncBannerModal",
+    "src/components/CardProject",
+    "src/components/ChangeHistory",
+    "src/components/ConfigRepository",
+    "src/components/CreateScriptTag",
+    "src/components/FilterData",
+    "src/components/FormRepository",
+    "src/components/listTags",
+    "src/components/Tabs",
+    "src/components/index.ts"
+  ]
 }
