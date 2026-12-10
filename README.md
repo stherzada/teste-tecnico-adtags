@@ -24,14 +24,14 @@ Solução do teste técnico para a vaga de Desenvolvedor, composta por duas ques
 
 | Ferramenta | Versão | Observação |
 |---|---|---|
-| Node.js | **22.12 ou superior** | exigência do Vite 8 · versão fixada em `.nvmrc` |
+| Node.js | **22.13 ou superior** | exigência do Vite 8 · versão fixada em `.nvmrc` |
 | npm | 10 ou superior | já vem com o Node 22 |
 
-O `.npmrc` ativa `engine-strict`: se a versão do Node for anterior à 22.12, o `npm install` para logo no início com uma mensagem clara, em vez de falhar depois com um erro obscuro.
+O `.npmrc` ativa `engine-strict`: se a versão do Node for anterior à 22.13, o `npm install` para logo no início com uma mensagem clara, em vez de falhar depois com um erro obscuro.
 
 ### Instalação e execução
 
-Com **nvm**, use `nvm install` (e não `nvm use`): ele lê o `.nvmrc`, instala o Node 22.12 se ainda não estiver na máquina e já o ativa. O `nvm use` só alterna entre versões já instaladas e falharia nesse caso.
+Com **nvm**, use `nvm install` (e não `nvm use`): ele lê o `.nvmrc`, instala o Node 22.13 se ainda não estiver na máquina e já o ativa. O `nvm use` só alterna entre versões já instaladas e falharia nesse caso.
 
 ```bash
 nvm install       # opcional, para quem usa nvm
