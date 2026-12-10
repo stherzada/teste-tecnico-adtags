@@ -1,6 +1,7 @@
 import { createApp } from './app.js';
 import { DatabaseError, describeLocation, openDatabase } from './db/database.js';
 import { EnvError, loadEnv } from './env.js';
+import { createShutdown } from './shutdown.js';
 
 function start() {
   const env = loadEnv();
@@ -22,14 +23,7 @@ function start() {
     console.log(`Banco de dados: ${describeLocation(env.DATABASE_PATH)}${seeded}`);
   });
 
-  let closing = false;
-  const shutdown = () => {
-    if (closing) return;
-    closing = true;
-    server.close();
-    db.close();
-    process.exit(0);
-  };
+  const shutdown = createShutdown({ server, db });
   process.on('SIGINT', shutdown);
   process.on('SIGTERM', shutdown);
 }
