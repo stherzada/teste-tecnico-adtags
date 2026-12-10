@@ -144,6 +144,8 @@ Workflow em `.github/workflows/ci.yml`, executado em todo Pull Request e em todo
 
 **Por que testar no Node 22.13.0 exato?** É o piso declarado em `engines`. Se alguma dependência nova exigir uma versão maior, o `npm ci` com `engine-strict` falha no CI, e não na máquina de quem avalia.
 
+**Execuções concorrentes:** num PR, um push novo cancela a execução anterior, que ficou obsoleta. Na `main`, cada commit tem seu próprio grupo de concorrência, então **nenhuma execução é cancelada**, mesmo com merges em sequência, e todo commit da `main` fica com o resultado do CI. Todos os jobs têm `timeout-minutes`, para que um job travado não rode até o limite padrão de 6 horas.
+
 **Por que o título tem um workflow separado?** Para revalidar o título quando ele é editado, é preciso escutar o evento `edited`, que o GitHub dispara também quando só a **descrição** muda. No CI principal, isso rodaria a matriz inteira a cada ajuste de texto e cancelaria execuções em andamento. Separado, é uma checagem de segundos.
 
 **Por que um job agregador ("CI ok")?** Com matriz, cada combinação vira um check separado. Exigir todos na proteção da branch obrigaria a reconfigurá-la a cada mudança na matriz; exigir só o agregador mantém a regra estável.
