@@ -2,10 +2,10 @@
 
 Solução do teste técnico para a vaga de Desenvolvedor, composta por duas questões:
 
-| Questão | Descrição | Stack |
-|---|---|---|
-| **01** | Página de Contas (layout das imagens 1 a 5) + backend de registro | React + Express + SQLite |
-| **02** | Banner flutuante via Google Publisher Tag (`/8804/teste/qa1`) com refresh de 30s | JavaScript puro (arquivo único) |
+| Questão | Descrição                                                                        | Stack                           |
+| ------- | -------------------------------------------------------------------------------- | ------------------------------- |
+| **01**  | Página de Contas (layout das imagens 1 a 5) + backend de registro                | React + Express + SQLite        |
+| **02**  | Banner flutuante via Google Publisher Tag (`/8804/teste/qa1`) com refresh de 30s | JavaScript puro (arquivo único) |
 
 > 🚧 Projeto em construção. Este README é atualizado a cada Pull Request.
 
@@ -22,10 +22,10 @@ Solução do teste técnico para a vaga de Desenvolvedor, composta por duas ques
 
 ### Pré-requisitos
 
-| Ferramenta | Versão | Observação |
-|---|---|---|
-| Node.js | **22.13 ou superior** | exigência do Vite 8 · versão fixada em `.nvmrc` |
-| npm | 10 ou superior | já vem com o Node 22 |
+| Ferramenta | Versão                | Observação                                      |
+| ---------- | --------------------- | ----------------------------------------------- |
+| Node.js    | **22.13 ou superior** | exigência do Vite 8 · versão fixada em `.nvmrc` |
+| npm        | 10 ou superior        | já vem com o Node 22                            |
 
 O `.npmrc` ativa `engine-strict`: se a versão do Node for anterior à 22.13, o `npm install` para logo no início com uma mensagem clara, em vez de falhar depois com um erro obscuro.
 
@@ -43,10 +43,10 @@ _A API e o banner entram nas próximas tasks; o objetivo final é subir tudo com
 
 ### Scripts disponíveis (raiz)
 
-| Script | O que faz |
-|---|---|
-| `npm run dev:web` | sobe o front-end com Vite em modo desenvolvimento |
-| `npm run build` | gera o build de produção de todos os workspaces |
+| Script              | O que faz                                                           |
+| ------------------- | ------------------------------------------------------------------- |
+| `npm run dev:web`   | sobe o front-end com Vite em modo desenvolvimento                   |
+| `npm run build`     | gera o build de produção de todos os workspaces                     |
 | `npm run typecheck` | checagem de tipos TypeScript (modo `strict`) em todos os workspaces |
 
 ## Estrutura do repositório
@@ -72,32 +72,32 @@ Monorepo com **npm workspaces**: um único `npm install` na raiz instala as depe
 
 ## Stack do front-end (`apps/web`)
 
-| Tecnologia | Versão | Por quê |
-|---|---|---|
-| React | 18 | os componentes fornecidos foram escritos para o React 18 (ex.: `JSX.Element` global, removido dos tipos do React 19); usar a 18 evita alterar componentes sem ganho funcional |
-| Vite | 8 | os componentes importam assets por caminho absoluto (`/logo-adTags.png`), convenção do Vite |
-| TypeScript | 5.9, `strict` | a versão 7 (reescrita nativa) ainda não é suportada pelo `typescript-eslint`, usado na padronização de código |
-| react-router-dom | 7 | usado pelos componentes (`Link`). A v6 tem vulnerabilidades conhecidas (open redirect e ReDoS) corrigidas só na v7, que mantém a mesma API e suporta React 18, então os componentes não mudam |
-| @tanstack/react-query | 5 | exigido pela tipagem do `CreateAccountModal` (`UseMutationResult`) |
-| react-hook-form | 7 | usado pelo `CreateAccountModal` |
-| sass | 1 | os componentes usam CSS Modules em `.module.scss` |
+| Tecnologia            | Versão        | Por quê                                                                                                                                                                                       |
+| --------------------- | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| React                 | 18            | os componentes fornecidos foram escritos para o React 18 (ex.: `JSX.Element` global, removido dos tipos do React 19); usar a 18 evita alterar componentes sem ganho funcional                 |
+| Vite                  | 8             | os componentes importam assets por caminho absoluto (`/logo-adTags.png`), convenção do Vite                                                                                                   |
+| TypeScript            | 5.9, `strict` | a versão 7 (reescrita nativa) ainda não é suportada pelo `typescript-eslint`, usado na padronização de código                                                                                 |
+| react-router-dom      | 7             | usado pelos componentes (`Link`). A v6 tem vulnerabilidades conhecidas (open redirect e ReDoS) corrigidas só na v7, que mantém a mesma API e suporta React 18, então os componentes não mudam |
+| @tanstack/react-query | 5             | exigido pela tipagem do `CreateAccountModal` (`UseMutationResult`)                                                                                                                            |
+| react-hook-form       | 7             | usado pelo `CreateAccountModal`                                                                                                                                                               |
+| sass                  | 1             | os componentes usam CSS Modules em `.module.scss`                                                                                                                                             |
 
 ### Política de scripts de instalação
 
 O npm 11 bloqueia por padrão scripts de instalação de dependências (proteção contra ataques na cadeia de suprimentos). A lista do que é permitido fica explícita em `allowScripts`, no `package.json` raiz:
 
-| Pacote | Decisão | Motivo |
-|---|---|---|
-| `@parcel/watcher` | negado | dependência opcional do `sass`, usada apenas em modo *watch* da CLI; o Vite não depende dela e há binários pré-compilados |
+| Pacote            | Decisão | Motivo                                                                                                                    |
+| ----------------- | ------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `@parcel/watcher` | negado  | dependência opcional do `sass`, usada apenas em modo _watch_ da CLI; o Vite não depende dela e há binários pré-compilados |
 
 ## Componentes e assets fornecidos
 
 Os componentes (`components/`) e as imagens (`public/`) enviados junto com o teste foram importados **sem nenhuma alteração de conteúdo** em um PR dedicado (TASK-03), antes de qualquer modificação:
 
-| Origem (enviado) | Destino no repositório |
-|---|---|
-| `components/` | `apps/web/src/components/` |
-| `public/` | `apps/web/public/` |
+| Origem (enviado) | Destino no repositório     |
+| ---------------- | -------------------------- |
+| `components/`    | `apps/web/src/components/` |
+| `public/`        | `apps/web/public/`         |
 
 **Por quê:** o teste exige documentar toda alteração feita nos componentes. Commitando o original primeiro, cada alteração posterior aparece como um diff isolado e auditável contra o que foi entregue.
 
@@ -125,9 +125,9 @@ O trabalho foi quebrado em pequenas tasks, cada uma entregue em um Pull Request 
 
 ## Histórico de entregas
 
-| Task | Descrição |
-|---|---|
-| TASK-00 | Commit inicial: `.gitignore` e esqueleto do README |
-| TASK-01 | Monorepo com npm workspaces, Node 22 como versão mínima, `.editorconfig` e `.gitattributes` |
+| Task    | Descrição                                                                                                               |
+| ------- | ----------------------------------------------------------------------------------------------------------------------- |
+| TASK-00 | Commit inicial: `.gitignore` e esqueleto do README                                                                      |
+| TASK-01 | Monorepo com npm workspaces, Node 22 como versão mínima, `.editorconfig` e `.gitattributes`                             |
 | TASK-02 | Front-end base: Vite 8 + React 18 + TypeScript strict, dependências dos componentes e política de scripts de instalação |
-| TASK-03 | Importação dos componentes e assets fornecidos, sem alterações |
+| TASK-03 | Importação dos componentes e assets fornecidos, sem alterações                                                          |
