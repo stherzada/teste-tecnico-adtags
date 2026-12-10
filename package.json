@@ -8,15 +8,33 @@
     "packages/*"
   ],
   "engines": {
-    "node": ">=22.12",
+    "node": ">=22.13",
     "npm": ">=10"
   },
   "scripts": {
     "dev:web": "npm run dev -w @adtags/web",
     "build": "npm run build --workspaces --if-present",
-    "typecheck": "npm run typecheck --workspaces --if-present"
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "lint:commits": "commitlint --from origin/main --to HEAD --verbose"
   },
   "allowScripts": {
     "@parcel/watcher": false
+  },
+  "devDependencies": {
+    "@commitlint/cli": "^21.3.0",
+    "@eslint/js": "^9.39.5",
+    "eslint": "^9.39.5",
+    "eslint-config-prettier": "^10.2.0",
+    "eslint-plugin-jsx-a11y": "^6.10.2",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "eslint-plugin-react-refresh": "^0.5.8",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.2",
+    "typescript": "~5.9.3",
+    "typescript-eslint": "^8.75.0"
   }
 }
