@@ -97,10 +97,41 @@ Monorepo com **npm workspaces**: um único `npm install` na raiz instala as depe
 │   ├── api/       → Questão 1: API Express + SQLite
 │   └── banner/    → Questão 2: script do banner GPT (em breve)
 └── packages/
-    └── shared/    → schemas de validação compartilhados entre front e API (em breve)
+    └── shared/    → schema da conta e formato de erro, compartilhados entre front e API
 ```
 
 **Por que monorepo?** As duas questões são entregues em um único repositório. Assim, a instalação, a padronização de código e o pipeline de CI ficam centralizados em um lugar só, e quem avalia precisa clonar apenas um projeto.
+
+### Pacote compartilhado (`packages/shared`)
+
+As regras da conta são definidas **uma vez** e usadas pela API (validação das requisições) e pelo front (validação do formulário). Assim, os dois lados não podem divergir: o limite de 50 caracteres do nome ou a mensagem "Informe o nome da conta." existem num único lugar.
+
+| Export                                           | Uso                                                                                                                                                 |
+| ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `accountInputSchema`                             | schema zod de criação e edição: nome e descrição obrigatórios, sem espaços nas pontas, até 50 e 40 caracteres; campos desconhecidos são descartados |
+| `accountMessages`, `ACCOUNT_*_MAX_LENGTH`        | mensagens e limites, para o front exibir o mesmo texto que a API devolveria                                                                         |
+| `Account`, `AccountInput`, `AccountFormValues`   | tipos da conta (resposta da API), dos dados validados e dos valores do formulário                                                                   |
+| `ApiErrorBody`, `ApiErrorCode`, `isApiErrorBody` | formato de erro da API, tipado nos dois lados                                                                                                       |
+| `toFieldErrors`                                  | converte um erro do zod em `{ campo: mensagem }`, o formato de `fields` nas respostas `VALIDATION_ERROR`                                            |
+
+**Sem etapa de build no dia a dia.** O `package.json` do pacote usa uma _export condition_:
+
+```json
+"exports": {
+  ".": {
+    "development": "./src/index.ts",
+    "types": "./dist/index.d.ts",
+    "default": "./dist/index.js"
+  }
+}
+```
+
+| Situação                            | Resolve para                      | Como                                                                                                                                 |
+| ----------------------------------- | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `npm run dev`, testes e typecheck   | o código-fonte TypeScript         | o Vite usa a condição `development` por padrão; a API roda com `node --conditions=development`; o TypeScript, com `customConditions` |
+| `npm run build` e a API em produção | o JavaScript compilado em `dist/` | os workspaces estão declarados com `packages/*` antes de `apps/*`, então o `npm run build` compila o `shared` primeiro               |
+
+Assim, editar o `shared` reflete na hora em quem o usa, e o `node dist/server.js` de produção não depende de executar TypeScript.
 
 ### Padronização de ambiente
 
@@ -186,17 +217,19 @@ Workflow em `.github/workflows/ci.yml`, executado em todo Pull Request e em todo
 
 ## Testes
 
-Testes com **Vitest** em todo o monorepo: no front, **Testing Library** + **jsdom** (`apps/web/src/test/`); na API, **supertest** (`apps/api/test/`). Para não misturar arquivos novos com o material enviado, os testes dos componentes fornecidos ficam fora de `components/`.
+Testes com **Vitest** em todo o monorepo: no front, **Testing Library** + **jsdom** (`apps/web/src/test/`); na API, **supertest** (`apps/api/test/`); no pacote compartilhado, testes unitários (`packages/shared/test/`). Para não misturar arquivos novos com o material enviado, os testes dos componentes fornecidos ficam fora de `components/`.
 
-| Arquivo                           | O que garante                                                                                                                                                                                                                              |
-| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `components/CardAccount.test.tsx` | nome acessível e `aria-expanded` do botão "⋮"; acionamento por teclado (Tab + Enter); `aria-controls` só com o menu aberto; "Editar" e "Excluir" chamam seus handlers **sem** disparar o botão "⋮" (a mudança de comportamento da TASK-06) |
-| `components/ModalDelete.test.tsx` | pergunta com o nome da conta; fechamento pelo botão "Fechar"; confirmação; overlay oculto das tecnologias assistivas                                                                                                                       |
-| `apps/api/test/app.test.ts`       | `/api/health`, ausência do `X-Powered-By`, 404 e JSON malformado no formato de erro padrão                                                                                                                                                 |
-| `apps/api/test/env.test.ts`       | conversão e validação do `.env`, mensagens com o valor recebido, todas as variáveis ausentes listadas de uma vez                                                                                                                           |
-| `apps/api/test/database.test.ts`  | migrations, seed na ordem do layout, reabertura sem duplicar, regras da tabela (nome único sem diferenciar maiúsculas, limites de tamanho) e `db:reset` com outra conexão aberta                                                           |
-| `apps/api/test/shutdown.test.ts`  | encerramento: a requisição em andamento termina antes de o banco fechar; requisição travada não impede a saída                                                                                                                             |
-| `apps/api/test/server.test.ts`    | **processo real**: encerra com código 1 com `.env` inválido e com porta ocupada; com configuração válida, sobe e responde; o próprio script `dev` sobe a API e, no Ctrl+C, **fecha o banco**; o script `db:reset` recria o banco           |
+| Arquivo                                  | O que garante                                                                                                                                                                                                                              |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `components/CardAccount.test.tsx`        | nome acessível e `aria-expanded` do botão "⋮"; acionamento por teclado (Tab + Enter); `aria-controls` só com o menu aberto; "Editar" e "Excluir" chamam seus handlers **sem** disparar o botão "⋮" (a mudança de comportamento da TASK-06) |
+| `components/ModalDelete.test.tsx`        | pergunta com o nome da conta; fechamento pelo botão "Fechar"; confirmação; overlay oculto das tecnologias assistivas                                                                                                                       |
+| `apps/api/test/app.test.ts`              | `/api/health`, ausência do `X-Powered-By`, 404 e JSON malformado no formato de erro padrão                                                                                                                                                 |
+| `apps/api/test/env.test.ts`              | conversão e validação do `.env`, mensagens com o valor recebido, todas as variáveis ausentes listadas de uma vez                                                                                                                           |
+| `apps/api/test/database.test.ts`         | migrations, seed na ordem do layout, reabertura sem duplicar, regras da tabela (nome único sem diferenciar maiúsculas, limites de tamanho) e `db:reset` com outra conexão aberta                                                           |
+| `apps/api/test/shutdown.test.ts`         | encerramento: a requisição em andamento termina antes de o banco fechar; requisição travada não impede a saída                                                                                                                             |
+| `packages/shared/test/account.test.ts`   | schema da conta: obrigatórios (ausente, vazio, só espaços, tipo errado), limites contando acentos como um caractere, remoção de espaços e de campos desconhecidos                                                                          |
+| `packages/shared/test/api-error.test.ts` | conversão de erros do zod em `{ campo: mensagem }` e reconhecimento do formato de erro da API                                                                                                                                              |
+| `apps/api/test/server.test.ts`           | **processo real**: encerra com código 1 com `.env` inválido e com porta ocupada; com configuração válida, sobe e responde; o próprio script `dev` sobe a API e, no Ctrl+C, **fecha o banco**; o script `db:reset` recria o banco           |
 
 **Imports de `public/` nos testes:** os componentes importam imagens por caminho absoluto (`import iconCard from '/ic-card.png'`). No app, o Vite transforma isso na URL `/ic-card.png`; no Vitest do **Windows**, o caminho virava `file:///ic-card.png`, inválido sem letra de unidade, e as suítes nem carregavam. Um plugin no `vite.config.ts`, ativo **somente em modo de teste**, resolve esses imports para a mesma URL que o Vite gera no app, sem alterar os componentes. Um teste confere que a imagem do card recebe `src="/ic-card.png"`.
 
@@ -205,7 +238,7 @@ Testes com **Vitest** em todo o monorepo: no front, **Testing Library** + **jsdo
 | Tecnologia     | Versão        | Por quê                                                                                                                                     |
 | -------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
 | Express        | 5             | exigência da vaga; a v5 trata erros de handlers `async` nativamente                                                                         |
-| zod            | 4             | validação do `.env` (e, a partir da TASK-10, dos dados de conta, compartilhada com o front)                                                 |
+| zod            | 4             | validação do `.env` e, via `packages/shared`, dos dados de conta, com as mesmas regras do front                                             |
 | tsx            | 4             | executa TypeScript diretamente em desenvolvimento, sem etapa de build                                                                       |
 | better-sqlite3 | 12            | SQLite (exigência do teste) com API síncrona; binário pronto baixado na instalação. [Por que não a 13](#por-que-better-sqlite3-12-e-não-13) |
 | TypeScript     | 5.9, `strict` | build para `dist/` com `npm run build`, executado com `node dist/server.js`                                                                 |
@@ -237,7 +270,7 @@ CREATE TABLE accounts (
 
 | Decisão                                                          | Motivo                                                                                                                                                                                              |
 | ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Regras também no banco (`UNIQUE`, `CHECK`)                       | a validação da API (TASK-10/11) dá as mensagens amigáveis; o banco garante a integridade mesmo se algo escapar dela                                                                                 |
+| Regras também no banco (`UNIQUE`, `CHECK`)                       | a validação da API (schema do `packages/shared`, aplicado na TASK-11) dá as mensagens amigáveis; o banco garante a integridade mesmo se algo escapar dela                                           |
 | `COLLATE NOCASE` no nome                                         | "AdOps" e "adops" são o mesmo nome. Limitação conhecida: o SQLite só compara sem diferenciar maiúsculas em letras sem acento (A–Z)                                                                  |
 | `AUTOINCREMENT`                                                  | um id excluído nunca é reaproveitado: uma conta nova não "herda" o id de uma excluída                                                                                                               |
 | Migrations versionadas com `PRAGMA user_version`                 | lista ordenada de SQL em `src/db/migrations.ts`, aplicada numa transação ao abrir o banco. Sem tabela de controle nem dependência extra; um banco mais novo que a API é recusado com mensagem clara |
@@ -379,15 +412,16 @@ O trabalho foi quebrado em pequenas tasks, cada uma entregue em um Pull Request 
 
 ## Histórico de entregas
 
-| Task    | Descrição                                                                                                                                   |
-| ------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| TASK-00 | Commit inicial: `.gitignore` e esqueleto do README                                                                                          |
-| TASK-01 | Monorepo com npm workspaces, Node 22 como versão mínima, `.editorconfig` e `.gitattributes`                                                 |
-| TASK-02 | Front-end base: Vite 8 + React 18 + TypeScript strict, dependências dos componentes e política de scripts de instalação                     |
-| TASK-03 | Importação dos componentes e assets fornecidos, sem alterações                                                                              |
-| TASK-04 | Padronização de código: ESLint, Prettier, commitlint e template de PR; Node 22.13 como piso                                                 |
-| TASK-05 | Formatação dos componentes fornecidos com Prettier, com equivalência comprovada (AST e CSS compilado)                                       |
-| TASK-06 | Componentes fornecidos passando em lint e typecheck: imports diretos, tipos globais, acessibilidade e isolamento dos componentes não usados |
-| TASK-07 | CI no GitHub Actions (Ubuntu e Windows × Node 22.13 e 24), hooks de git, Vitest com os primeiros testes e proteção da `main`                |
-| TASK-08 | API Express com `.env` obrigatório validado (fail-fast), criação automática do `.env`, proxy do Vite e `npm run dev` subindo tudo           |
-| TASK-09 | SQLite com `better-sqlite3`: migrations versionadas, seed das 4 contas na criação, `npm run db:reset` e encerramento limpo do banco         |
+| Task    | Descrição                                                                                                                                          |
+| ------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| TASK-00 | Commit inicial: `.gitignore` e esqueleto do README                                                                                                 |
+| TASK-01 | Monorepo com npm workspaces, Node 22 como versão mínima, `.editorconfig` e `.gitattributes`                                                        |
+| TASK-02 | Front-end base: Vite 8 + React 18 + TypeScript strict, dependências dos componentes e política de scripts de instalação                            |
+| TASK-03 | Importação dos componentes e assets fornecidos, sem alterações                                                                                     |
+| TASK-04 | Padronização de código: ESLint, Prettier, commitlint e template de PR; Node 22.13 como piso                                                        |
+| TASK-05 | Formatação dos componentes fornecidos com Prettier, com equivalência comprovada (AST e CSS compilado)                                              |
+| TASK-06 | Componentes fornecidos passando em lint e typecheck: imports diretos, tipos globais, acessibilidade e isolamento dos componentes não usados        |
+| TASK-07 | CI no GitHub Actions (Ubuntu e Windows × Node 22.13 e 24), hooks de git, Vitest com os primeiros testes e proteção da `main`                       |
+| TASK-08 | API Express com `.env` obrigatório validado (fail-fast), criação automática do `.env`, proxy do Vite e `npm run dev` subindo tudo                  |
+| TASK-09 | SQLite com `better-sqlite3`: migrations versionadas, seed das 4 contas na criação, `npm run db:reset` e encerramento limpo do banco                |
+| TASK-10 | Pacote `packages/shared`: schema zod da conta, mensagens, tipos e formato de erro da API, consumidos do código-fonte em dev e do build em produção |
