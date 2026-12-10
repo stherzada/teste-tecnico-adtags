@@ -1,0 +1,26 @@
+name: Título do PR
+
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+concurrency:
+  group: pr-title-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  title:
+    name: Título do PR
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - name: Valida o título contra o padrão de commits
+        run: printf '%s\n' "$PR_TITLE" | npx --yes --package=@commitlint/cli@21 commitlint --verbose
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
