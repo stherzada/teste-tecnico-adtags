@@ -99,7 +99,8 @@
     googletag.pubads().addEventListener('slotRenderEnded', (event) => {
       if (event.slot !== slot) return;
       container.hidden = event.isEmpty;
-      log(event.isEmpty ? 'sem anúncio: banner oculto' : `anúncio exibido: ${event.size}`);
+      const size = Array.isArray(event.size) ? event.size.join('x') : event.size;
+      log(event.isEmpty ? 'sem anúncio: banner oculto' : `anúncio exibido: ${size}`);
     });
   }
 

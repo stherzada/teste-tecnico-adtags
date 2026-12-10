@@ -372,7 +372,7 @@ describe('modo debug', () => {
     const messages = info.mock.calls.map((call) => call.join(' '));
     expect(messages).toEqual([
       '[banner-gpt] slot /8804/teste/qa1 exibido',
-      '[banner-gpt] anúncio exibido: 728,90',
+      '[banner-gpt] anúncio exibido: 728x90',
       '[banner-gpt] refresh (30s)',
     ]);
   });
