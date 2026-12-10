@@ -96,7 +96,8 @@ const AccountModal: React.FC<IAccountModalProps> = ({
     formState: { errors, isSubmitting },
   } = useForm<AccountFormValues, unknown, AccountInput>({
     resolver: zodResolver(accountInputSchema),
-    mode: 'onTouched',
+    mode: 'onSubmit',
+    reValidateMode: 'onChange',
     defaultValues: {
       name: editedAccount ? editedAccount.name : '',
       description: editedAccount ? editedAccount.description : '',
