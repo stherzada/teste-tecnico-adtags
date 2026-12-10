@@ -28,7 +28,7 @@ const CardAccount: React.FC<ICardAccountProps> = ({
             className={styles.dropdownToggle}
             aria-label={`Opções da conta ${name}`}
             aria-expanded={selectedId === id}
-            aria-controls={`account-actions-${id}`}
+            aria-controls={selectedId === id ? `account-actions-${id}` : undefined}
             onClick={() => handleEditAccount(id, name, description)}
           >
             {Icons['iconMoreVertical']}
