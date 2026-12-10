@@ -535,7 +535,7 @@ Criar, editar e excluir uma conta terminam com um toast na parte de baixo da tel
 | better-sqlite3 | 12            | SQLite (exigência do teste) com API síncrona; binário pronto baixado na instalação. [Por que não a 13](#por-que-better-sqlite3-12-e-não-13) |
 | TypeScript     | 5.9, `strict` | build para `dist/` com `npm run build`, executado com `node dist/server.js`                                                                 |
 
-**Organização:** `src/app.ts` monta a aplicação (sem abrir porta) e recebe o banco, o que permite testá-la com **supertest** e um banco `:memory:` por teste; `src/server.ts` carrega e valida o `.env`, abre o banco e abre a porta; `src/db/` concentra conexão, migrations e seed; `src/accounts/` tem o repositório (só SQL, devolvendo a conta no formato da API) e as rotas (validação e códigos HTTP).
+**Organização:** `src/app.ts` monta a aplicação (sem abrir porta) e recebe o banco, o que permite testá-la com **supertest** e um banco `:memory:` por teste; `src/server.ts` carrega e valida o `.env`, abre o banco e abre a porta; `src/db/` concentra conexão, migrations e seed; o código é organizado por assunto, e não por tipo de arquivo: `src/accounts/` tem as rotas (validação e códigos HTTP) e o repositório (só SQL, devolvendo a conta no formato da API), e `src/health/` tem a rota de saúde. Um assunto novo, como Templates, ganharia a sua própria pasta, sem espalhar arquivos.
 
 **Modo desenvolvimento:** `node --watch --env-file=.env --import tsx src/server.ts`. O **watch nativo do Node** reinicia a API quando o código **ou o `.env`** muda; o `tsx` entra só como carregador de TypeScript. Duas alternativas foram descartadas:
 

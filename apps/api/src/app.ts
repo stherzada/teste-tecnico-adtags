@@ -4,7 +4,7 @@ import { createAccountsRepository } from './accounts/repository.js';
 import { accountsRouter } from './accounts/routes.js';
 import type { Db } from './db/database.js';
 import { errorHandler, notFound } from './errors.js';
-import { healthRouter } from './routes/health.js';
+import { healthRouter } from './health/routes.js';
 
 export function createApp({ db }: { db: Db }) {
   const app = express();
