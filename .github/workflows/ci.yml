@@ -66,25 +66,13 @@ jobs:
       - run: npm test
       - run: npm run build
 
-  build:
-    name: Build
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-      - run: npm ci
-      - run: npm run build
-
   ci-ok:
     name: CI ok
     if: always()
-    needs: [quality, test, build]
+    needs: [quality, test]
     runs-on: ubuntu-latest
     steps:
       - name: Todos os jobs passaram
         if: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped') }}
         run: exit 1
-      - run: echo "Qualidade, testes e build aprovados."
+      - run: echo "Qualidade, testes e build aprovados em todas as plataformas."
