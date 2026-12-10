@@ -3,6 +3,8 @@ import { render } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { MemoryRouter } from 'react-router-dom';
 
+import { Toast } from '../components/Toast/Toast';
+
 interface RenderOptions {
   route?: string;
   container?: HTMLElement;
@@ -19,6 +21,7 @@ export function renderWithProviders(
   return render(
     <QueryClientProvider client={queryClient}>
       <MemoryRouter initialEntries={[route]}>{ui}</MemoryRouter>
+      <Toast />
     </QueryClientProvider>,
     { container },
   );

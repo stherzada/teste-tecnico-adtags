@@ -2,6 +2,7 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { useState } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 
+import { Toast } from './components/Toast/Toast';
 import { AppLayout } from './layout/AppLayout';
 import { createQueryClient } from './lib/query-client';
 import { AccountsPage } from './pages/AccountsPage';
@@ -25,6 +26,7 @@ function App() {
       <BrowserRouter>
         <AppRoutes />
       </BrowserRouter>
+      <Toast />
     </QueryClientProvider>
   );
 }

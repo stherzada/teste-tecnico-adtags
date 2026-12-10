@@ -74,7 +74,8 @@ describe('exclusão de conta', () => {
     await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
     expect(deleted).toEqual([2]);
     expect(screen.queryByRole('button', { name: 'Opções da conta AdOps' })).not.toBeInTheDocument();
-    expect(screen.getByText('Conta “AdOps” excluída.')).toHaveAttribute('role', 'status');
+    expect(screen.getByRole('status')).toHaveTextContent('Conta “AdOps” excluída.');
+    expect(document.getElementById('root')).not.toContainElement(screen.getByRole('status'));
     expect(toggleOf('TechOps')).toHaveFocus();
   });
 
@@ -119,6 +120,40 @@ describe('exclusão de conta', () => {
     expect(deleted).toHaveLength(1);
 
     await act(async () => release());
+  });
+
+  it('não deixa fechar o modal enquanto exclui', async () => {
+    let release: () => void = () => {};
+    server.use(
+      http.delete('/api/accounts/:id', async () => {
+        await new Promise<void>((resolve) => {
+          release = resolve;
+        });
+        return HttpResponse.json(
+          { error: { code: 'INTERNAL_ERROR', message: 'Erro interno. Tente novamente.' } },
+          { status: 500 },
+        );
+      }),
+    );
+    const { user } = await renderPage();
+    const dialog = await openDelete(user, 'AdOps');
+
+    await user.click(within(dialog).getByRole('button', { name: 'Confirmar' }));
+    await within(dialog).findByRole('button', { name: 'Excluindo…' });
+
+    expect(dialog).toHaveAttribute('aria-busy', 'true');
+    expect(dialog).toHaveFocus();
+    expect(within(dialog).getByRole('button', { name: 'Voltar' })).toBeDisabled();
+    expect(within(dialog).getByRole('button', { name: 'Fechar' })).toBeDisabled();
+    await user.keyboard('{Escape}');
+    expect(screen.getByRole('alertdialog')).toBeInTheDocument();
+
+    await act(async () => release());
+
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent(
+      'Erro interno. Tente novamente.',
+    );
+    expect(within(dialog).getByRole('button', { name: 'Voltar' })).toBeEnabled();
   });
 
   it('mantém o modal e o card quando a exclusão falha', async () => {

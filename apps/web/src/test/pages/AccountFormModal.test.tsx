@@ -164,7 +164,7 @@ describe('modal de conta', () => {
       }),
     ]);
     expect(screen.getByRole('link', { name: 'Acessar conta Time Mobile' })).toBeInTheDocument();
-    expect(screen.getByText('Conta “Time Mobile” criada.')).toHaveAttribute('role', 'status');
+    expect(screen.getByRole('status')).toHaveTextContent('Conta “Time Mobile” criada.');
     expect(screen.getByRole('button', { name: 'Adicionar conta' })).toHaveFocus();
     expect(document.getElementById('root')).not.toHaveAttribute('inert');
   });

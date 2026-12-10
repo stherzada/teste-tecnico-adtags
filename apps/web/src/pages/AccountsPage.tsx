@@ -14,6 +14,7 @@ import {
   useUpdateAccount,
 } from '../features/accounts/api';
 import { useAccountMenu } from '../features/accounts/useAccountMenu';
+import { callToastify } from '../utils/toastify';
 import styles from './AccountsPage.module.scss';
 
 const SKELETON_CARDS = 4;
@@ -92,17 +93,17 @@ function AccountsList({ accounts, onEdit, onDelete }: AccountsListProps) {
 export function AccountsPage() {
   const accounts = useAccounts();
   const [dialog, setDialog] = useState<DialogState>(null);
-  const [announcement, setAnnouncement] = useState('');
+  const notify = (message: string) => callToastify({ message, status: 'success' });
 
   const createAccount = useCreateAccount({
-    onSaved: (account) => setAnnouncement(`Conta “${account.name}” criada.`),
+    onSaved: (account) => notify(`Conta “${account.name}” criada.`),
   });
   const editAccount = useUpdateAccount({
-    onSaved: (account) => setAnnouncement(`Conta “${account.name}” atualizada.`),
+    onSaved: (account) => notify(`Conta “${account.name}” atualizada.`),
   });
   const deleteAccount = useDeleteAccount({
     onDeleted: (outcome, account) =>
-      setAnnouncement(
+      notify(
         outcome === 'deleted'
           ? `Conta “${account.name}” excluída.`
           : `A conta “${account.name}” já tinha sido excluída.`,
@@ -114,17 +115,14 @@ export function AccountsPage() {
   };
 
   const openCreate = () => {
-    setAnnouncement('');
     setDialog({ type: 'create' });
   };
 
   const openEdit = (account: EditableAccount) => {
-    setAnnouncement('');
     setDialog({ type: 'edit', account });
   };
 
   const openDelete = (account: EditableAccount, neighborId: number | null) => {
-    setAnnouncement('');
     setDialog({ type: 'delete', account, neighborId });
   };
 
@@ -188,9 +186,6 @@ export function AccountsPage() {
         />
       </div>
       {content}
-      <p role="status" aria-live="polite" className="visually-hidden">
-        {announcement}
-      </p>
       {dialog?.type === 'delete' &&
         createPortal(
           <ModalDelete
