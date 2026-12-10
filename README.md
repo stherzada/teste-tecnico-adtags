@@ -413,6 +413,8 @@ Detalhes do método:
 - **Vermelho** (`--red-500`, `#d7001e`): lido do ícone do modal de exclusão (imagem 4) e usado no asterisco de obrigatório e nas mensagens de erro (contraste de 5,4:1 sobre branco). `--red-100` (`#fdecee`) é o fundo claro do alerta de erro do formulário (o texto vermelho sobre ele tem 4,7:1).
 - **Tokens só dos componentes não utilizados** (`--violet-*` e `--purple-*`): ficaram de fora.
 
+Além dos tokens, o `global.scss` traz um reset mínimo e o **cursor de mão** (`pointer`) em todo `<button>` habilitado. O `Button` fornecido não definia cursor, então "Adicionar conta", "Voltar" e "Criar conta" mostravam a seta comum e não pareciam clicáveis. Desabilitado, o botão mantém o `not-allowed` do próprio componente.
+
 **Escala das imagens:** as imagens têm 1090px de largura, mas foram reduzidas de um layout de **1366px** (fator ≈ 0,798). A escala foi deduzida das medidas dos componentes fornecidos: o card de 371×165px aparece com 296×132px, o padding de 102px do Header aparece como 80px e o header de 70px, com 55px. Todas as medidas foram convertidas para 1366px antes de virar CSS.
 
 > Na TASK-12, a escala foi estimada em 1440px, a partir das larguras das imagens. Na TASK-13, as medidas do card fornecido mostraram que 1366px é a escala que bate com **todos** os componentes, e os ajustes de medida feitos no Header foram refeitos nela.

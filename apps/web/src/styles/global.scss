@@ -78,6 +78,10 @@ textarea {
   font: inherit;
 }
 
+button:not(:disabled) {
+  cursor: pointer;
+}
+
 img,
 svg {
   display: block;
