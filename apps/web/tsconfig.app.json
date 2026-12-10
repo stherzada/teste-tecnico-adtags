@@ -21,7 +21,6 @@
   "include": ["src"],
   "exclude": [
     "src/components/AsyncBannerModal",
-    "src/components/BreadCrumb",
     "src/components/CardProject",
     "src/components/ChangeHistory",
     "src/components/ConfigRepository",
@@ -29,10 +28,7 @@
     "src/components/FilterData",
     "src/components/FormRepository",
     "src/components/listTags",
-    "src/components/Pagination",
     "src/components/Tabs",
-    "src/components/TagInput",
-    "src/components/ToggleSwitch",
     "src/components/index.ts"
   ]
 }

@@ -12,7 +12,6 @@ export default defineConfig([
 
   globalIgnores([
     'apps/web/src/components/AsyncBannerModal',
-    'apps/web/src/components/BreadCrumb',
     'apps/web/src/components/CardProject',
     'apps/web/src/components/ChangeHistory',
     'apps/web/src/components/ConfigRepository',
@@ -20,10 +19,9 @@ export default defineConfig([
     'apps/web/src/components/FilterData',
     'apps/web/src/components/FormRepository',
     'apps/web/src/components/listTags',
-    'apps/web/src/components/Pagination',
     'apps/web/src/components/Tabs',
+    'apps/web/src/components/Pagination',
     'apps/web/src/components/TagInput',
-    'apps/web/src/components/ToggleSwitch',
     'apps/web/src/components/index.ts',
   ]),
 
