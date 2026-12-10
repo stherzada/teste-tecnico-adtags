@@ -158,12 +158,39 @@ As imagens de `public/` são idênticas byte a byte. A pasta `public/layout/` ve
 
 Toda alteração em um componente fornecido é listada aqui, com o motivo e o PR correspondente.
 
-| Arquivo(s)                                       | O que mudou                                                                                                           | Motivo                                                                                                                                                                                            | PR      |
-| ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
-| 37 dos 40 arquivos (`.tsx`, `.ts` e `.scss`)     | formatação automática com Prettier: aspas, `;`, indentação e quebras de linha                                         | padronizar com o restante do código e isolar a mudança de forma num PR próprio, para que os diffs das alterações reais fiquem limpos                                                              | TASK-05 |
-| todos os 55 arquivos (`components/` e `public/`) | permissão de arquivo: removida a marcação de executável (`100755` → `100644`), sem nenhuma linha de conteúdo alterada | a marcação não vem do material enviado: a pasta do Windows, lida pelo WSL, expõe todo arquivo como executável, e a cópia da TASK-03 herdou isso. Código-fonte e imagens não devem ser executáveis | TASK-05 |
+| Arquivo(s)                                       | O que mudou                                                                                                                                                                  | Motivo                                                                                                                                                                                                        | PR      |
+| ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
+| 37 dos 40 arquivos (`.tsx`, `.ts` e `.scss`)     | formatação automática com Prettier: aspas, `;`, indentação e quebras de linha                                                                                                | padronizar com o restante do código e isolar a mudança de forma num PR próprio, para que os diffs das alterações reais fiquem limpos                                                                          | TASK-05 |
+| todos os 55 arquivos (`components/` e `public/`) | permissão de arquivo: removida a marcação de executável (`100755` → `100644`), sem nenhuma linha de conteúdo alterada                                                        | a marcação não vem do material enviado: a pasta do Windows, lida pelo WSL, expõe todo arquivo como executável, e a cópia da TASK-03 herdou isso. Código-fonte e imagens não devem ser executáveis             | TASK-05 |
+| `CardAccount.tsx`, `CreateAccountModal.tsx`      | imports de `Icons` e `Button` trocados do índice (`from '../'`) para os arquivos diretos (`'../Icons/Icons'`, `'../Button/button'`)                                          | o índice `components/index.ts` reexporta **todos** os componentes, inclusive os que dependem de módulos não enviados. Usar o card pelo índice fazia o build falhar com 10 imports não resolvidos (verificado) | TASK-06 |
+| `CreateAccountModal.tsx` + `.scss`               | o "X" de fechar passou de `<span onClick>` para `<button type="button" aria-label="Fechar">`, com reset de estilo do botão                                                   | acessibilidade: um `<span>` não recebe foco nem responde a teclado. O `aria-label` anterior (`"close-button"`) era um identificador técnico em inglês, não um rótulo para leitor de tela                      | TASK-06 |
+| `ModalDelete.tsx` + `.scss`                      | o "X" de fechar passou de `<span onClick>` para `<button>`; o fundo escuro (overlay) clicável recebeu `aria-hidden="true"`                                                   | mesmo motivo do item anterior. O overlay é um atalho visual de mouse, com equivalente acessível no botão "X", e por isso fica oculto para tecnologias assistivas                                              | TASK-06 |
+| `CardAccount.tsx` + `.scss`                      | o "⋮" passou de `<div onClick>` para `<button>` com `aria-label`, `aria-expanded` e `aria-controls`; os itens "Editar" e "Excluir" passaram de `<p onClick>` para `<button>` | acessibilidade: o menu não era alcançável por teclado. Segue o padrão _disclosure_ (botão que mostra ou esconde uma lista de ações)                                                                           | TASK-06 |
 
 **Como foi garantido que a formatação não mudou comportamento:** cada arquivo foi comparado antes e depois. Nos `.ts`/`.tsx`, a árvore sintática (AST) gerada pelo TypeScript é idêntica, desconsiderando só parênteses em volta de JSX e espaços que o React ignora. Nos `.scss`, o CSS compilado pelo Sass é idêntico. Resultado: **37/37 equivalentes**. Os outros 3 arquivos (`CardProject.tsx` e os `styles.module.scss` de `ChangeHistory` e `TagInput`) já estavam no padrão e não mudaram.
+
+### Mudança de comportamento no menu do card
+
+No original, os itens "Editar" e "Excluir" ficavam **dentro** do elemento clicável do "⋮". Por isso, um clique em "Editar" disparava também o clique do "⋮" (_event bubbling_), chamando `handleEditAccount` uma segunda vez, um efeito colateral implícito. Como um `<button>` não pode conter outro, os itens agora são irmãos do botão "⋮" e **não disparam mais o clique dele**. Fechar o menu após uma ação passa a ser responsabilidade explícita da página.
+
+### Tipos globais
+
+Os componentes usam tipos globais que não foram enviados. Foram declarados em `apps/web/src/types/provided-components.d.ts` **apenas os usados pelos componentes desta página** (`ICardAccountProps` e `IFormProps`), com o formato deduzido do uso em cada componente.
+
+### Componentes não utilizados
+
+A página de Contas (imagens 1 a 5) usa `Header`, `Footer`, `Button`, `CardAccount`, `CreateAccountModal`, `ModalDelete` e `Icons`. Os demais **continuam no repositório, sem alteração de código**, mas ficam **fora do typecheck e do lint** (`exclude` no `tsconfig.app.json` e `globalIgnores` no `eslint.config.mjs`), porque dependem de código que não foi enviado:
+
+| Componente                                                                                                   | Depende de (ausente)                                                                  | Domínio                             |
+| ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------- | ----------------------------------- |
+| `AsyncBannerModal`                                                                                           | `hooks/useGlobal`, `utils/toastify`, `services/account`, `services/repository`        | configuração de banners assíncronos |
+| `ConfigRepository`, `ListTags`                                                                               | `hooks/useGlobal`                                                                     | configuração de repositórios e tags |
+| `CreateScriptTag`                                                                                            | `hooks/useGlobal`, `utils/toastify`                                                   | criação de script tags              |
+| `FormRepository`                                                                                             | `services/repository`, `utils/toastify`                                               | cadastro de repositórios            |
+| `ChangeHistory`, `FilterData`, `TagInput`, `Tabs`, `CardProject`, `Pagination`, `BreadCrumb`, `ToggleSwitch` | tipos globais não enviados (`IChangeHistory`, `IFilterTags`, `ISlots`, `IScripts`...) | telas internas de uma conta         |
+| `index.ts`                                                                                                   | reexporta todos os anteriores                                                         | —                                   |
+
+**Por que isolar em vez de completar:** recriar `useGlobal`, `toastify` e `services/*` seria escrever código de um domínio fora do escopo (o que existe dentro de uma conta), que poderia ser confundido com parte da solução. Apagar os componentes seria uma alteração sem ganho. Isolados, eles ficam disponíveis como estavam para evoluções futuras.
 
 ## Processo de desenvolvimento
 
@@ -177,11 +204,12 @@ O trabalho foi quebrado em pequenas tasks, cada uma entregue em um Pull Request 
 
 ## Histórico de entregas
 
-| Task    | Descrição                                                                                                               |
-| ------- | ----------------------------------------------------------------------------------------------------------------------- |
-| TASK-00 | Commit inicial: `.gitignore` e esqueleto do README                                                                      |
-| TASK-01 | Monorepo com npm workspaces, Node 22 como versão mínima, `.editorconfig` e `.gitattributes`                             |
-| TASK-02 | Front-end base: Vite 8 + React 18 + TypeScript strict, dependências dos componentes e política de scripts de instalação |
-| TASK-03 | Importação dos componentes e assets fornecidos, sem alterações                                                          |
-| TASK-04 | Padronização de código: ESLint, Prettier, commitlint e template de PR; Node 22.13 como piso                             |
-| TASK-05 | Formatação dos componentes fornecidos com Prettier, com equivalência comprovada (AST e CSS compilado)                   |
+| Task    | Descrição                                                                                                                                   |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| TASK-00 | Commit inicial: `.gitignore` e esqueleto do README                                                                                          |
+| TASK-01 | Monorepo com npm workspaces, Node 22 como versão mínima, `.editorconfig` e `.gitattributes`                                                 |
+| TASK-02 | Front-end base: Vite 8 + React 18 + TypeScript strict, dependências dos componentes e política de scripts de instalação                     |
+| TASK-03 | Importação dos componentes e assets fornecidos, sem alterações                                                                              |
+| TASK-04 | Padronização de código: ESLint, Prettier, commitlint e template de PR; Node 22.13 como piso                                                 |
+| TASK-05 | Formatação dos componentes fornecidos com Prettier, com equivalência comprovada (AST e CSS compilado)                                       |
+| TASK-06 | Componentes fornecidos passando em lint e typecheck: imports diretos, tipos globais, acessibilidade e isolamento dos componentes não usados |
