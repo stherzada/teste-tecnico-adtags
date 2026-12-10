@@ -33,7 +33,11 @@
         margin-left: 12px;
       }
 
-      span {
+      button {
+        display: flex;
+        padding: 0;
+        border: none;
+        background: none;
         cursor: pointer;
         margin-left: auto;
       }
