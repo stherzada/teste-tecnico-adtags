@@ -28,13 +28,19 @@ const ModalDelete: React.FC<IModalDeleteProps> = ({
   question,
   returnFocus,
 }) => {
-  const dialogRef = useDialog<HTMLDivElement>({ onClose: closeConfirmModal, returnFocus });
   const [isDeleting, setIsDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const close = () => {
+    if (!isDeleting) closeConfirmModal();
+  };
+
+  const dialogRef = useDialog<HTMLDivElement>({ onClose: close, returnFocus });
 
   const confirm = async () => {
     setError(null);
     setIsDeleting(true);
+    dialogRef.current?.focus();
     try {
       await handleDelete();
     } catch (reason) {
@@ -45,7 +51,7 @@ const ModalDelete: React.FC<IModalDeleteProps> = ({
 
   return (
     <div className={styles.modal_delete}>
-      <div onClick={closeConfirmModal} className={styles.modal_overlay} aria-hidden="true"></div>
+      <div onClick={close} className={styles.modal_overlay} aria-hidden="true"></div>
       <div
         ref={dialogRef}
         className={styles.confirm_delete}
@@ -53,6 +59,8 @@ const ModalDelete: React.FC<IModalDeleteProps> = ({
         aria-modal="true"
         aria-labelledby="delete-modal-title"
         aria-describedby="delete-modal-description"
+        aria-busy={isDeleting}
+        tabIndex={-1}
       >
         <div className={styles.header_modal}>
           <div className={styles.header_text}>
@@ -64,7 +72,8 @@ const ModalDelete: React.FC<IModalDeleteProps> = ({
             type="button"
             className={styles.close_button}
             aria-label="Fechar"
-            onClick={closeConfirmModal}
+            disabled={isDeleting}
+            onClick={close}
           >
             {Icons['IcClose']}
           </button>
@@ -87,9 +96,10 @@ const ModalDelete: React.FC<IModalDeleteProps> = ({
         )}
         <div className={styles.modal_buttons}>
           <Button
-            onClick={closeConfirmModal}
+            onClick={close}
             mode="quarternary"
             text="Voltar"
+            disabled={isDeleting}
             data-autofocus=""
             style={{ color: '#3255e2', width: '67px', height: '35px', border: '1px solid #3256e2' }}
           />
