@@ -7,10 +7,9 @@
   const DESKTOP_SIZE = [728, 90];
   const MOBILE_SIZE = [300, 250];
   const REFRESH_INTERVAL_MS = 30000;
-  const LOADED_FLAG = Symbol.for('banner-gpt-qa1');
+  const GLOBAL_NAME = 'bannerGptQa1';
 
-  if (window[LOADED_FLAG]) return;
-  window[LOADED_FLAG] = true;
+  if (window[GLOBAL_NAME]) return;
 
   const DEBUG = new URLSearchParams(window.location.search).get('banner_debug') === '1';
 
@@ -38,7 +37,12 @@
 `;
 
   const googletag = (window.googletag = window.googletag || { cmd: [] });
+  const desktopQuery = window.matchMedia(`(min-width: ${DESKTOP_MIN_WIDTH}px)`);
+  let slot = null;
+  let container = null;
+  let style = null;
   let refreshTimer = null;
+  let destroyed = false;
 
   function log(...messages) {
     if (DEBUG) console.info('[banner-gpt]', ...messages);
@@ -58,80 +62,100 @@
   }
 
   function injectStyles() {
-    const style = document.createElement('style');
+    style = document.createElement('style');
     style.id = `${CONTAINER_ID}-style`;
     style.textContent = STYLES;
     document.head.appendChild(style);
   }
 
   function createContainer() {
-    const container = document.createElement('aside');
+    container = document.createElement('aside');
     container.id = CONTAINER_ID;
     container.setAttribute('aria-label', 'Publicidade');
-    const slot = document.createElement('div');
-    slot.id = SLOT_ID;
-    container.appendChild(slot);
+    const slotElement = document.createElement('div');
+    slotElement.id = SLOT_ID;
+    container.appendChild(slotElement);
     document.body.appendChild(container);
-    return container;
   }
 
-  function refresh(slot, reason) {
+  function refresh(reason) {
     googletag.cmd.push(() => {
+      if (destroyed) return;
       log(`refresh (${reason})`);
       googletag.pubads().refresh([slot]);
     });
   }
 
-  function scheduleRefresh(slot) {
+  function scheduleRefresh() {
     window.clearInterval(refreshTimer);
-    refreshTimer = window.setInterval(() => refresh(slot, '30s'), REFRESH_INTERVAL_MS);
+    refreshTimer = window.setInterval(() => refresh('30s'), REFRESH_INTERVAL_MS);
   }
 
-  function refreshOnBreakpointChange(slot) {
-    const desktop = window.matchMedia(`(min-width: ${DESKTOP_MIN_WIDTH}px)`);
-    desktop.addEventListener('change', (event) => {
-      refresh(slot, event.matches ? 'mudou para desktop' : 'mudou para mobile');
-      scheduleRefresh(slot);
-    });
+  function handleBreakpointChange(event) {
+    refresh(event.matches ? 'mudou para desktop' : 'mudou para mobile');
+    scheduleRefresh();
   }
 
-  function hideWhenEmpty(slot, container) {
-    googletag.pubads().addEventListener('slotRenderEnded', (event) => {
-      if (event.slot !== slot) return;
-      container.hidden = event.isEmpty;
-      const size = Array.isArray(event.size) ? event.size.join('x') : event.size;
-      log(event.isEmpty ? 'sem anúncio: banner oculto' : `anúncio exibido: ${size}`);
-    });
+  function handleRenderEnded(event) {
+    if (event.slot !== slot) return;
+    container.hidden = event.isEmpty;
+    const size = Array.isArray(event.size) ? event.size.join('x') : event.size;
+    log(event.isEmpty ? 'sem anúncio: banner oculto' : `anúncio exibido: ${size}`);
   }
 
-  function displayBanner(container) {
+  function displayBanner() {
     googletag.cmd.push(() => {
+      if (destroyed) return;
+
       const mapping = googletag
         .sizeMapping()
         .addSize([DESKTOP_MIN_WIDTH, 0], DESKTOP_SIZE)
         .addSize([0, 0], MOBILE_SIZE)
         .build();
 
-      const slot = googletag.defineSlot(AD_UNIT_PATH, [DESKTOP_SIZE, MOBILE_SIZE], SLOT_ID);
+      slot = googletag.defineSlot(AD_UNIT_PATH, [DESKTOP_SIZE, MOBILE_SIZE], SLOT_ID);
       if (!slot) {
         log(`a GPT recusou o slot ${AD_UNIT_PATH}`);
         return;
       }
 
       slot.defineSizeMapping(mapping).addService(googletag.pubads());
-      hideWhenEmpty(slot, container);
+      googletag.pubads().addEventListener('slotRenderEnded', handleRenderEnded);
       googletag.enableServices();
       googletag.display(SLOT_ID);
       log(`slot ${AD_UNIT_PATH} exibido`);
-      scheduleRefresh(slot);
-      refreshOnBreakpointChange(slot);
+      scheduleRefresh();
+      desktopQuery.addEventListener('change', handleBreakpointChange);
     });
   }
 
   function start() {
     injectStyles();
-    displayBanner(createContainer());
+    createContainer();
+    displayBanner();
   }
+
+  function destroy() {
+    destroyed = true;
+    window.clearInterval(refreshTimer);
+    desktopQuery.removeEventListener('change', handleBreakpointChange);
+    document.removeEventListener('DOMContentLoaded', start);
+
+    const destroyedSlot = slot;
+    if (destroyedSlot) {
+      googletag.cmd.push(() => {
+        googletag.pubads().removeEventListener('slotRenderEnded', handleRenderEnded);
+        googletag.destroySlots([destroyedSlot]);
+      });
+    }
+
+    container?.remove();
+    style?.remove();
+    delete window[GLOBAL_NAME];
+    log('banner removido');
+  }
+
+  window[GLOBAL_NAME] = { destroy };
 
   loadGpt();
 

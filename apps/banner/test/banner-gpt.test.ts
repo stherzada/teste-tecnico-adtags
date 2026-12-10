@@ -26,6 +26,7 @@ function createFakeGoogletag() {
     addEventListener: vi.fn((name: string, listener: (event: unknown) => void) => {
       listeners[name] = listener;
     }),
+    removeEventListener: vi.fn(),
   };
   const googletag = {
     cmd: [] as Command[] | { push: (...commands: Command[]) => void },
@@ -34,6 +35,7 @@ function createFakeGoogletag() {
     pubads: vi.fn(() => pubads),
     enableServices: vi.fn(),
     display: vi.fn(),
+    destroySlots: vi.fn(),
   };
 
   function finishLoading() {
@@ -54,6 +56,9 @@ const matchMedia = vi.fn(() => ({
   addEventListener: (_: string, listener: (event: { matches: boolean }) => void) => {
     breakpointListener = listener;
   },
+  removeEventListener: (_: string, listener: (event: { matches: boolean }) => void) => {
+    if (breakpointListener === listener) breakpointListener = undefined;
+  },
 }));
 
 function crossBreakpoint(matches: boolean) {
@@ -65,7 +70,7 @@ type FakeGoogletag = ReturnType<typeof createFakeGoogletag>;
 declare global {
   interface Window {
     googletag?: unknown;
-    [key: symbol]: unknown;
+    bannerGptQa1?: { destroy: () => void };
   }
 }
 
@@ -80,7 +85,7 @@ beforeEach(() => {
   document.head.innerHTML = '';
   document.body.innerHTML = '';
   delete window.googletag;
-  delete window[Symbol.for('banner-gpt-qa1')];
+  delete window.bannerGptQa1;
   window.history.replaceState(null, '', '/');
   breakpointListener = undefined;
   matchMedia.mockClear();
@@ -389,5 +394,63 @@ describe('modo debug', () => {
       'falha ao carregar o gpt.js: banner não exibido',
     );
     expect(vi.getTimerCount()).toBe(0);
+  });
+});
+
+describe('remoção (SPA)', () => {
+  it('expõe window.bannerGptQa1.destroy, que remove tudo o que o script criou', () => {
+    const fake = createFakeGoogletag();
+    runBanner(fake);
+    fake.finishLoading();
+
+    window.bannerGptQa1?.destroy();
+
+    expect(document.getElementById('banner-gpt-qa1')).toBeNull();
+    expect(document.getElementById('banner-gpt-qa1-style')).toBeNull();
+    expect(fake.googletag.destroySlots).toHaveBeenCalledWith([fake.slot]);
+    expect(fake.pubads.removeEventListener).toHaveBeenCalledWith(
+      'slotRenderEnded',
+      expect.any(Function),
+    );
+    expect(window.bannerGptQa1).toBeUndefined();
+  });
+
+  it('para o refresh e deixa de reagir ao breakpoint', () => {
+    const fake = createFakeGoogletag();
+    runBanner(fake);
+    fake.finishLoading();
+
+    window.bannerGptQa1?.destroy();
+    vi.advanceTimersByTime(REFRESH_INTERVAL_MS * 2);
+    crossBreakpoint(false);
+
+    expect(vi.getTimerCount()).toBe(0);
+    expect(fake.pubads.refresh).not.toHaveBeenCalled();
+  });
+
+  it('não define o slot se for removido antes de a GPT carregar', () => {
+    const fake = createFakeGoogletag();
+    runBanner(fake);
+
+    window.bannerGptQa1?.destroy();
+    fake.finishLoading();
+
+    expect(fake.googletag.defineSlot).not.toHaveBeenCalled();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('permite montar o banner de novo depois de remover', () => {
+    const fake = createFakeGoogletag();
+    runBanner(fake);
+    fake.finishLoading();
+    window.bannerGptQa1?.destroy();
+
+    runBanner(fake);
+
+    expect(document.querySelectorAll('#banner-gpt-qa1')).toHaveLength(1);
+    expect(fake.googletag.defineSlot).toHaveBeenCalledTimes(2);
+    expect(fake.googletag.display).toHaveBeenCalledTimes(2);
+    expect(document.querySelectorAll(`script[src="${GPT_URL}"]`)).toHaveLength(1);
+    expect(vi.getTimerCount()).toBe(1);
   });
 });
