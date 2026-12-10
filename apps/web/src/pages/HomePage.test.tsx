@@ -1,4 +1,5 @@
-import { act, screen } from '@testing-library/react';
+import { act, cleanup, screen, waitFor } from '@testing-library/react';
+import { StrictMode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { HomePage } from './HomePage';
@@ -12,11 +13,17 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  cleanup();
   vi.useRealTimers();
-  document.querySelectorAll('script').forEach((script) => script.remove());
   delete (window as { googletag?: unknown }).googletag;
   delete window.bannerGptQa1;
+  delete fakeWindow().bannerRuns;
+  delete fakeWindow().destroyedRuns;
 });
+
+function fakeWindow() {
+  return window as unknown as { bannerRuns?: number; destroyedRuns?: number[] };
+}
 
 function statusValue(label: string) {
   return screen.getByText(label).nextElementSibling;
@@ -34,40 +41,64 @@ describe('Home', () => {
     expect(link).toHaveAttribute('rel', 'noopener noreferrer');
   });
 
-  it('carrega o banner-gpt.js na página, em ordem', () => {
+  it('busca o banner-gpt.js e executa o conteúdo na página', async () => {
     installFakeGoogletag();
     renderWithProviders(<HomePage />, { route: '/' });
 
-    const script = document.querySelector<HTMLScriptElement>(
-      'script[src="/banner-demo/banner-gpt.js"]',
+    await waitFor(() => expect(fakeWindow().bannerRuns).toBe(1));
+    expect(window.bannerGptQa1).toBeDefined();
+  });
+
+  it('remove o banner que montou ao sair da página', async () => {
+    installFakeGoogletag();
+    const { unmount } = renderWithProviders(<HomePage />, { route: '/' });
+    await waitFor(() => expect(fakeWindow().bannerRuns).toBe(1));
+
+    unmount();
+
+    expect(fakeWindow().destroyedRuns).toEqual([1]);
+    expect(window.bannerGptQa1).toBeUndefined();
+  });
+
+  it('não executa o banner se a página for deixada antes de o arquivo chegar', async () => {
+    installFakeGoogletag();
+    const { unmount } = renderWithProviders(<HomePage />, { route: '/' });
+
+    unmount();
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+
+    expect(fakeWindow().bannerRuns).toBeUndefined();
+    expect(window.bannerGptQa1).toBeUndefined();
+  });
+
+  it('no StrictMode, mantém só o banner da montagem ativa', async () => {
+    installFakeGoogletag();
+    const { unmount } = renderWithProviders(
+      <StrictMode>
+        <HomePage />
+      </StrictMode>,
+      { route: '/' },
     );
-    expect(script).not.toBeNull();
-    expect(script?.async).toBe(false);
+
+    await waitFor(() => expect(window.bannerGptQa1).toBeDefined());
+    expect(fakeWindow().bannerRuns).toBe(1);
+    expect(fakeWindow().destroyedRuns).toBeUndefined();
+
+    unmount();
+    expect(fakeWindow().destroyedRuns).toEqual([1]);
   });
 
-  it('remove o banner ao sair da página', () => {
+  it('não remove um banner que já estava na página antes da Home', async () => {
     installFakeGoogletag();
     const destroy = vi.fn();
-    const { unmount } = renderWithProviders(<HomePage />, { route: '/' });
     window.bannerGptQa1 = { destroy };
+    const { unmount } = renderWithProviders(<HomePage />, { route: '/' });
+    await waitFor(() => expect(fakeWindow().bannerRuns).toBe(1));
 
     unmount();
 
-    expect(destroy).toHaveBeenCalledOnce();
-    expect(document.querySelector('script[src="/banner-demo/banner-gpt.js"]')).toBeNull();
-  });
-
-  it('remove o banner quando o script termina de carregar depois da saída', () => {
-    installFakeGoogletag();
-    const destroy = vi.fn();
-    const { unmount } = renderWithProviders(<HomePage />, { route: '/' });
-    const script = document.querySelector('script[src="/banner-demo/banner-gpt.js"]');
-
-    unmount();
-    window.bannerGptQa1 = { destroy };
-    script?.dispatchEvent(new Event('load'));
-
-    expect(destroy).toHaveBeenCalledOnce();
+    expect(destroy).not.toHaveBeenCalled();
+    expect(window.bannerGptQa1).toEqual({ destroy });
   });
 
   it('mostra formato, refreshes e contagem para o próximo refresh do slot do banner', () => {
