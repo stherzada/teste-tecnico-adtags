@@ -53,11 +53,12 @@ _O banner (Questão 2) entra nas próximas tasks._
 
 Os arquivos `.env` são **obrigatórios**, mas **não exigem nenhum passo manual**: o `npm install` cria cada um a partir do `.env.example` do app, se ainda não existir (script `postinstall`, em `scripts/setup-env.mjs`). Quem quiser mudar algo edita o `.env`; ele não é versionado.
 
-| Arquivo         | Variável           | Padrão do exemplo       | Uso                                                              |
-| --------------- | ------------------ | ----------------------- | ---------------------------------------------------------------- |
-| `apps/api/.env` | `PORT`             | `3333`                  | porta da API                                                     |
-| `apps/api/.env` | `NODE_ENV`         | `development`           | `development`, `production` ou `test`                            |
-| `apps/web/.env` | `API_PROXY_TARGET` | `http://localhost:3333` | para onde o Vite encaminha as chamadas `/api` em desenvolvimento |
+| Arquivo         | Variável           | Padrão do exemplo       | Uso                                                                                                                          |
+| --------------- | ------------------ | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `apps/api/.env` | `PORT`             | `3333`                  | porta da API                                                                                                                 |
+| `apps/api/.env` | `NODE_ENV`         | `development`           | `development`, `production` ou `test`                                                                                        |
+| `apps/api/.env` | `DATABASE_PATH`    | `data/accounts.db`      | arquivo do SQLite, relativo a `apps/api` (independe da pasta de onde o comando é rodado); `:memory:` usa um banco em memória |
+| `apps/web/.env` | `API_PROXY_TARGET` | `http://localhost:3333` | para onde o Vite encaminha as chamadas `/api` em desenvolvimento                                                             |
 
 **Validação na inicialização (fail-fast):** a API valida o `.env` com **zod** antes de subir e **não tem valores padrão no código**: se algo faltar ou estiver errado, ela encerra na hora, listando todos os problemas:
 
@@ -65,6 +66,8 @@ Os arquivos `.env` são **obrigatórios**, mas **não exigem nenhum passo manual
 ❌ Configuração inválida em apps/api/.env:
   • PORT: esperado um número (recebido "abc")
 ```
+
+Quando falta alguma variável, a mensagem aponta o `.env.example`. Isso cobre quem já tinha um `.env` de uma versão anterior: o `npm install` só cria o arquivo quando ele não existe, então variáveis novas (como o `DATABASE_PATH`) precisam ser copiadas do exemplo.
 
 O front-end faz o mesmo com o `API_PROXY_TARGET` ao rodar `npm run dev`. Em modo de desenvolvimento, a API reinicia sozinha quando o código **ou o `.env`** muda, então basta corrigir o arquivo e salvar.
 
@@ -75,6 +78,7 @@ O front-end faz o mesmo com o `API_PROXY_TARGET` ao rodar `npm run dev`. Em modo
 | `npm run dev`          | sobe a API e o front-end juntos (`concurrently`, logs prefixados com `[api]` e `[web]`) |
 | `npm run dev:api`      | sobe só a API, reiniciando quando o código ou o `.env` muda                             |
 | `npm run dev:web`      | sobe o front-end com Vite em modo desenvolvimento                                       |
+| `npm run db:reset`     | recria o banco com as 4 contas de exemplo (funciona com a API rodando)                  |
 | `npm run build`        | gera o build de produção de todos os workspaces                                         |
 | `npm run typecheck`    | checagem de tipos TypeScript (modo `strict`) em todos os workspaces                     |
 | `npm test`             | roda os testes (Vitest) de todos os workspaces                                          |
@@ -90,7 +94,7 @@ Monorepo com **npm workspaces**: um único `npm install` na raiz instala as depe
 .
 ├── apps/
 │   ├── web/       → Questão 1: front-end React + Vite
-│   ├── api/       → Questão 1: API Express (+ SQLite na TASK-09)
+│   ├── api/       → Questão 1: API Express + SQLite
 │   └── banner/    → Questão 2: script do banner GPT (em breve)
 └── packages/
     └── shared/    → schemas de validação compartilhados entre front e API (em breve)
@@ -190,20 +194,23 @@ Testes com **Vitest** em todo o monorepo: no front, **Testing Library** + **jsdo
 | `components/ModalDelete.test.tsx` | pergunta com o nome da conta; fechamento pelo botão "Fechar"; confirmação; overlay oculto das tecnologias assistivas                                                                                                                       |
 | `apps/api/test/app.test.ts`       | `/api/health`, ausência do `X-Powered-By`, 404 e JSON malformado no formato de erro padrão                                                                                                                                                 |
 | `apps/api/test/env.test.ts`       | conversão e validação do `.env`, mensagens com o valor recebido, todas as variáveis ausentes listadas de uma vez                                                                                                                           |
-| `apps/api/test/server.test.ts`    | **processo real**: encerra com código 1 com `.env` inválido e com porta ocupada; com configuração válida, sobe e responde; o próprio script `dev` do `package.json` sobe a API                                                             |
+| `apps/api/test/database.test.ts`  | migrations, seed na ordem do layout, reabertura sem duplicar, regras da tabela (nome único sem diferenciar maiúsculas, limites de tamanho) e `db:reset` com outra conexão aberta                                                           |
+| `apps/api/test/shutdown.test.ts`  | encerramento: a requisição em andamento termina antes de o banco fechar; requisição travada não impede a saída                                                                                                                             |
+| `apps/api/test/server.test.ts`    | **processo real**: encerra com código 1 com `.env` inválido e com porta ocupada; com configuração válida, sobe e responde; o próprio script `dev` sobe a API e, no Ctrl+C, **fecha o banco**; o script `db:reset` recria o banco           |
 
 **Imports de `public/` nos testes:** os componentes importam imagens por caminho absoluto (`import iconCard from '/ic-card.png'`). No app, o Vite transforma isso na URL `/ic-card.png`; no Vitest do **Windows**, o caminho virava `file:///ic-card.png`, inválido sem letra de unidade, e as suítes nem carregavam. Um plugin no `vite.config.ts`, ativo **somente em modo de teste**, resolve esses imports para a mesma URL que o Vite gera no app, sem alterar os componentes. Um teste confere que a imagem do card recebe `src="/ic-card.png"`.
 
 ## API (`apps/api`)
 
-| Tecnologia | Versão        | Por quê                                                                                     |
-| ---------- | ------------- | ------------------------------------------------------------------------------------------- |
-| Express    | 5             | exigência da vaga; a v5 trata erros de handlers `async` nativamente                         |
-| zod        | 4             | validação do `.env` (e, a partir da TASK-10, dos dados de conta, compartilhada com o front) |
-| tsx        | 4             | executa TypeScript diretamente em desenvolvimento, sem etapa de build                       |
-| TypeScript | 5.9, `strict` | build para `dist/` com `npm run build`, executado com `node dist/server.js`                 |
+| Tecnologia     | Versão        | Por quê                                                                                                                                     |
+| -------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Express        | 5             | exigência da vaga; a v5 trata erros de handlers `async` nativamente                                                                         |
+| zod            | 4             | validação do `.env` (e, a partir da TASK-10, dos dados de conta, compartilhada com o front)                                                 |
+| tsx            | 4             | executa TypeScript diretamente em desenvolvimento, sem etapa de build                                                                       |
+| better-sqlite3 | 12            | SQLite (exigência do teste) com API síncrona; binário pronto baixado na instalação. [Por que não a 13](#por-que-better-sqlite3-12-e-não-13) |
+| TypeScript     | 5.9, `strict` | build para `dist/` com `npm run build`, executado com `node dist/server.js`                                                                 |
 
-**Organização:** `src/app.ts` monta a aplicação (sem abrir porta), o que permite testá-la com **supertest** sem subir servidor; `src/server.ts` carrega e valida o `.env` e abre a porta.
+**Organização:** `src/app.ts` monta a aplicação (sem abrir porta), o que permite testá-la com **supertest** sem subir servidor; `src/server.ts` carrega e valida o `.env`, abre o banco e abre a porta; `src/db/` concentra conexão, migrations e seed.
 
 **Modo desenvolvimento:** `node --watch --env-file=.env --import tsx src/server.ts`. O **watch nativo do Node** reinicia a API quando o código **ou o `.env`** muda; o `tsx` entra só como carregador de TypeScript. Duas alternativas foram descartadas:
 
@@ -213,6 +220,50 @@ Testes com **Vitest** em todo o monorepo: no front, **Testing Library** + **jsdo
 O script `dev` é executado nos testes (`server.test.ts`), portanto roda no CI em Ubuntu e Windows, com Node 22.13.0 e 24.
 
 **Porta ocupada:** no Express 5, o callback do `app.listen` também é chamado quando a porta não pode ser aberta (recebendo o erro). A API trata esse caso e encerra com uma mensagem clara (`a porta 3333 já está em uso...`), em vez de anunciar que está no ar e sair em silêncio.
+
+### Banco de dados (SQLite)
+
+O banco fica em `apps/api/data/accounts.db` (fora do git). Ele é criado na primeira vez que a API sobe, já com as 4 contas da imagem do layout (Time UX, AdOps, TechOps e Time Dev).
+
+```sql
+CREATE TABLE accounts (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  name        TEXT NOT NULL COLLATE NOCASE UNIQUE CHECK (length(name) BETWEEN 1 AND 50),
+  description TEXT NOT NULL CHECK (length(description) BETWEEN 1 AND 40),
+  created_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+  updated_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+);
+```
+
+| Decisão                                                          | Motivo                                                                                                                                                                                              |
+| ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Regras também no banco (`UNIQUE`, `CHECK`)                       | a validação da API (TASK-10/11) dá as mensagens amigáveis; o banco garante a integridade mesmo se algo escapar dela                                                                                 |
+| `COLLATE NOCASE` no nome                                         | "AdOps" e "adops" são o mesmo nome. Limitação conhecida: o SQLite só compara sem diferenciar maiúsculas em letras sem acento (A–Z)                                                                  |
+| `AUTOINCREMENT`                                                  | um id excluído nunca é reaproveitado: uma conta nova não "herda" o id de uma excluída                                                                                                               |
+| Migrations versionadas com `PRAGMA user_version`                 | lista ordenada de SQL em `src/db/migrations.ts`, aplicada numa transação ao abrir o banco. Sem tabela de controle nem dependência extra; um banco mais novo que a API é recusado com mensagem clara |
+| Seed **só na criação do banco**                                  | se quem avalia excluir todas as contas e reiniciar a API, elas não voltam sozinhas. Para recomeçar: `npm run db:reset`                                                                              |
+| `db:reset` recria as tabelas **dentro do arquivo**, sem apagá-lo | funciona com a API rodando: apagar o arquivo falharia no Windows (arquivo em uso) e, no Linux, a API continuaria usando o arquivo antigo                                                            |
+| Modo WAL                                                         | leituras não bloqueiam escritas; é o modo recomendado pelo `better-sqlite3`                                                                                                                         |
+
+#### Por que `better-sqlite3` 12 e não 13?
+
+A versão 13 foi a primeira escolha, por trazer os binários dentro do pacote, sem script de instalação. Ela caiu por dois problemas, encontrados ao testar no piso do projeto:
+
+| Problema                                                                                                                                                                                                                                                                     | Consequência                                                                                                                                                     |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| O binário da 13 usa Node-API 10, que só existe a partir do Node 22.14. O `engines` do pacote declara `>=22`, mas no 22.13 `new Database()` derruba o processo com _segmentation fault_, sem mensagem ([issue #1514](https://github.com/WiseLibs/better-sqlite3/issues/1514)) | exigiria subir o piso do projeto                                                                                                                                 |
+| Mesmo sem script declarado, o npm infere `node-gyp rebuild` porque o pacote publica o `binding.gyp`. O npm 11 permite negar isso no `allowScripts`, mas o **npm 10, que vem com o Node 22, ignora o `allowScripts`**                                                         | o `npm install` compilava C++ na máquina de quem instala; no Windows sem Visual Studio, **a instalação falhava** (pego pelo CI, na combinação Windows + Node 22) |
+
+A versão 12 funciona desde o Node 20, e o script dela baixa um binário pronto (há binários para Node 22 e 24 em Linux, macOS e Windows, x64 e arm64). Esse fluxo foi verificado com Node 22.13.0 + npm 10 e Node 24 + npm 11. O npm avisa que o `prebuild-install` não é mais mantido; o aviso é só informativo.
+
+**Trocou a versão do Node?** O binário baixado é específico de cada versão principal do Node. Ao trocar, por exemplo, do 22 para o 24, rode `npm rebuild better-sqlite3` (ou apague a `node_modules` e rode `npm install`). Sem isso, a API acusa `was compiled against a different Node.js version`.
+
+**Encerramento limpo:** no Ctrl+C a API fecha o banco antes de sair. Isso exigiu um cuidado: no modo watch, a API recebe o sinal **duas vezes** (do terminal e do watcher do Node), e, com o banco dentro de `apps/api` (o caso do `data/`), o segundo chega enquanto o banco está fechando. Isso se reproduz sempre; com o banco fora de `apps/api`, nunca. Com `process.once`, o primeiro sinal removia o listener, o Node voltava ao comportamento padrão e o segundo matava o processo no meio do fechamento, deixando os arquivos `-wal`/`-shm` para trás. O encerramento agora usa `process.on` com uma trava contra execução dupla. Há um teste que reproduz o cenário real e falha com a versão antiga.
+
+O encerramento também **espera as requisições em andamento** (`src/shutdown.ts`): para de aceitar conexões, deixa as respostas em curso terminarem e só então fecha o banco e sai. Fechar o banco antes cortaria uma requisição que ainda o estivesse usando. Duas salvaguardas completam isso:
+
+- conexões _keep-alive_ que ficam ociosas durante o encerramento são liberadas, para o Ctrl+C não esperar o navegador soltá-las;
+- uma requisição travada não segura o encerramento: após 5 segundos, as conexões restantes são fechadas.
 
 ### Endpoints
 
@@ -252,12 +303,13 @@ Em desenvolvimento, o front chama `/api/...` no próprio endereço (`localhost:5
 
 ### Política de scripts de instalação
 
-O npm 11 bloqueia por padrão scripts de instalação de dependências (proteção contra ataques na cadeia de suprimentos). A lista do que é permitido fica explícita em `allowScripts`, no `package.json` raiz:
+O npm 11 bloqueia por padrão scripts de instalação de dependências (proteção contra ataques na cadeia de suprimentos). A lista do que é permitido fica explícita em `allowScripts`, no `package.json` raiz. O npm 10 (que vem com o Node 22) ignora essa lista e roda todos os scripts; por isso, os negados abaixo também foram verificados como inofensivos quando executados, e o CI no Node 22.13.0 instala com o npm 10.
 
-| Pacote            | Decisão | Motivo                                                                                                                                                          |
-| ----------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `@parcel/watcher` | negado  | dependência opcional do `sass`, usada apenas em modo _watch_ da CLI; o Vite não depende dela e há binários pré-compilados                                       |
-| `esbuild`         | negado  | dependência do `tsx`; o script só confere e otimiza o binário, que já vem como pacote opcional por plataforma. Verificado: o `tsx` funciona normalmente sem ele |
+| Pacote            | Decisão      | Motivo                                                                                                                                                                                                                          |
+| ----------------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@parcel/watcher` | negado       | dependência opcional do `sass`, usada apenas em modo _watch_ da CLI; o Vite não depende dela e há binários pré-compilados                                                                                                       |
+| `esbuild`         | negado       | dependência do `tsx`; o script só confere e otimiza o binário, que já vem como pacote opcional por plataforma. Verificado: o `tsx` funciona normalmente sem ele                                                                 |
+| `better-sqlite3`  | **aprovado** | o script (`prebuild-install`) baixa o binário pronto para a plataforma e a versão do Node; só compila C++ se o download falhar. Sem ele, o pacote não funciona. Veja [por que a versão 12](#por-que-better-sqlite3-12-e-não-13) |
 
 ## Componentes e assets fornecidos
 
@@ -338,3 +390,4 @@ O trabalho foi quebrado em pequenas tasks, cada uma entregue em um Pull Request 
 | TASK-06 | Componentes fornecidos passando em lint e typecheck: imports diretos, tipos globais, acessibilidade e isolamento dos componentes não usados |
 | TASK-07 | CI no GitHub Actions (Ubuntu e Windows × Node 22.13 e 24), hooks de git, Vitest com os primeiros testes e proteção da `main`                |
 | TASK-08 | API Express com `.env` obrigatório validado (fail-fast), criação automática do `.env`, proxy do Vite e `npm run dev` subindo tudo           |
+| TASK-09 | SQLite com `better-sqlite3`: migrations versionadas, seed das 4 contas na criação, `npm run db:reset` e encerramento limpo do banco         |
