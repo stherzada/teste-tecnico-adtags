@@ -2,7 +2,7 @@
   display: flex;
   width: 100%;
   height: 70px;
-  padding: 0px 102px;
+  padding: 0 var(--page-padding-x);
   background-color: var(--blue-700);
   align-items: center;
   justify-content: space-between;
@@ -81,6 +81,51 @@
       &:hover {
         filter: brightness(0.8);
       }
+    }
+  }
+
+  @media (max-width: 767px) {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    grid-template-areas:
+      'logo signOut'
+      'nav nav';
+    height: auto;
+
+    .content {
+      display: contents;
+
+      > a {
+        grid-area: logo;
+        display: flex;
+        align-items: center;
+        height: 56px;
+      }
+
+      nav {
+        grid-area: nav;
+        height: 48px;
+        margin: 0 calc(-1 * var(--page-padding-x));
+        border-top: 1px solid rgba(255, 255, 255, 0.12);
+      }
+
+      ul {
+        padding-left: 0;
+
+        li {
+          flex: 1;
+
+          a {
+            justify-content: center;
+            width: 100%;
+            padding: 0 8px;
+          }
+        }
+      }
+    }
+
+    .signOut {
+      grid-area: signOut;
     }
   }
 }
