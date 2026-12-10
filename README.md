@@ -30,14 +30,14 @@ Solução do teste técnico para a vaga de Desenvolvedor, composta por duas ques
 
 | Ferramenta | Versão                | Observação                                                  |
 | ---------- | --------------------- | ----------------------------------------------------------- |
-| Node.js    | **22.14 ou superior** | piso exigido pelas dependências · versão fixada em `.nvmrc` |
+| Node.js    | **22.13 ou superior** | piso exigido pelas dependências · versão fixada em `.nvmrc` |
 | npm        | 10 ou superior        | já vem com o Node 22                                        |
 
-O `.npmrc` ativa `engine-strict`: se a versão do Node for anterior à 22.14, o `npm install` para logo no início com uma mensagem clara, em vez de falhar depois com um erro obscuro.
+O `.npmrc` ativa `engine-strict`: se a versão do Node for anterior à 22.13, o `npm install` para logo no início com uma mensagem clara, em vez de falhar depois com um erro obscuro.
 
 ### Instalação e execução
 
-Com **nvm**, use `nvm install` (e não `nvm use`): ele lê o `.nvmrc`, instala o Node 22.14 se ainda não estiver na máquina e já o ativa. O `nvm use` só alterna entre versões já instaladas e falharia nesse caso.
+Com **nvm**, use `nvm install` (e não `nvm use`): ele lê o `.nvmrc`, instala o Node 22.13 se ainda não estiver na máquina e já o ativa. O `nvm use` só alterna entre versões já instaladas e falharia nesse caso.
 
 ```bash
 nvm install       # opcional, para quem usa nvm
@@ -107,17 +107,9 @@ Monorepo com **npm workspaces**: um único `npm install` na raiz instala as depe
 - **`.editorconfig`**: indentação de 2 espaços, UTF-8 e quebra de linha final, em qualquer editor.
 - **`.gitattributes`**: força finais de linha `LF` no repositório. Sem isso, ao clonar no Windows os arquivos podem vir com `CRLF`, o que quebraria a checagem de formatação no CI (que roda também em Windows).
 
-### Por que Node 22.14?
+### Por que Node 22.13?
 
-O piso é o **maior mínimo exigido pelas dependências** do projeto. Como o `engine-strict` está ligado, o piso declarado precisa ser compatível com **todas** as dependências; caso contrário, o `npm install` seria recusado mesmo numa versão "suportada".
-
-| Dependência                                     | Exige     | Como foi descoberto                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| ----------------------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Vite 8                                          | 22.12     | campo `engines`                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| `eslint-visitor-keys` (via `typescript-eslint`) | 22.13     | campo `engines`                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| `better-sqlite3` 13                             | **22.14** | **não** está no `engines` (que declara `>=22`): o binário é compilado com **Node-API 10**, disponível só a partir do Node 22.14. No 22.13, `new Database()` derruba o processo com _segmentation fault_, sem mensagem. Reproduzido localmente nas versões 22.13.0 e 22.13.1 e funcionando a partir da 22.14.0; o problema está registrado no repositório do pacote ([issue #1514](https://github.com/WiseLibs/better-sqlite3/issues/1514)) |
-
-O caso do `better-sqlite3` mostra por que o CI testa no **piso exato**: conferir o `engines` das dependências não teria pego essa incompatibilidade.
+O piso é o **maior mínimo exigido pelas dependências** do projeto: hoje, o Vite 8 pede 22.12 e o `eslint-visitor-keys` (usado pelo `typescript-eslint`) pede 22.13. Como o `engine-strict` está ligado, o piso declarado precisa ser compatível com **todas** as dependências; caso contrário, o `npm install` seria recusado mesmo numa versão "suportada".
 
 ## Padronização de código
 
@@ -172,13 +164,13 @@ Workflow em `.github/workflows/ci.yml`, executado em todo Pull Request e em todo
 | Job                                                 | O que verifica                                                                                                            |
 | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
 | **Qualidade**                                       | formatação, lint, typecheck e padrão de **todos os commits do PR**                                                        |
-| **Testes e build**                                  | `npm ci`, testes e build em uma matriz de **4 combinações**: Ubuntu e Windows × Node 22.14.0 (o piso declarado) e Node 24 |
+| **Testes e build**                                  | `npm ci`, testes e build em uma matriz de **4 combinações**: Ubuntu e Windows × Node 22.13.0 (o piso declarado) e Node 24 |
 | **CI ok**                                           | agrega os resultados; é o único check exigido pela proteção da `main`                                                     |
 | **Título do PR** (workflow próprio, `pr-title.yml`) | o título segue o padrão de commits, já que vira a mensagem do merge commit                                                |
 
 **Por que Windows?** Quem avalia pode rodar o projeto no Windows. A matriz já se pagou na primeira execução: os testes passavam no Linux e **falhavam no Windows** (veja [Testes](#testes)).
 
-**Por que testar no Node 22.14.0 exato?** É o piso declarado em `engines`. Se alguma dependência nova exigir uma versão maior, o `npm ci` com `engine-strict` falha no CI, e não na máquina de quem avalia.
+**Por que testar no Node 22.13.0 exato?** É o piso declarado em `engines`. Se alguma dependência nova exigir uma versão maior, o `npm ci` com `engine-strict` falha no CI, e não na máquina de quem avalia.
 
 **Execuções concorrentes:** num PR, um push novo cancela a execução anterior, que ficou obsoleta. Na `main`, cada commit tem seu próprio grupo de concorrência, então **nenhuma execução é cancelada**, mesmo com merges em sequência, e todo commit da `main` fica com o resultado do CI. Todos os jobs têm `timeout-minutes`, para que um job travado não rode até o limite padrão de 6 horas.
 
@@ -209,13 +201,13 @@ Testes com **Vitest** em todo o monorepo: no front, **Testing Library** + **jsdo
 
 ## API (`apps/api`)
 
-| Tecnologia     | Versão        | Por quê                                                                                                    |
-| -------------- | ------------- | ---------------------------------------------------------------------------------------------------------- |
-| Express        | 5             | exigência da vaga; a v5 trata erros de handlers `async` nativamente                                        |
-| zod            | 4             | validação do `.env` (e, a partir da TASK-10, dos dados de conta, compartilhada com o front)                |
-| tsx            | 4             | executa TypeScript diretamente em desenvolvimento, sem etapa de build                                      |
-| better-sqlite3 | 13            | SQLite (exigência do teste) com API síncrona e binários prontos no pacote, sem compilar nada na instalação |
-| TypeScript     | 5.9, `strict` | build para `dist/` com `npm run build`, executado com `node dist/server.js`                                |
+| Tecnologia     | Versão        | Por quê                                                                                                                                     |
+| -------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Express        | 5             | exigência da vaga; a v5 trata erros de handlers `async` nativamente                                                                         |
+| zod            | 4             | validação do `.env` (e, a partir da TASK-10, dos dados de conta, compartilhada com o front)                                                 |
+| tsx            | 4             | executa TypeScript diretamente em desenvolvimento, sem etapa de build                                                                       |
+| better-sqlite3 | 12            | SQLite (exigência do teste) com API síncrona; binário pronto baixado na instalação. [Por que não a 13](#por-que-better-sqlite3-12-e-não-13) |
+| TypeScript     | 5.9, `strict` | build para `dist/` com `npm run build`, executado com `node dist/server.js`                                                                 |
 
 **Organização:** `src/app.ts` monta a aplicação (sem abrir porta), o que permite testá-la com **supertest** sem subir servidor; `src/server.ts` carrega e valida o `.env`, abre o banco e abre a porta; `src/db/` concentra conexão, migrations e seed.
 
@@ -224,7 +216,7 @@ Testes com **Vitest** em todo o monorepo: no front, **Testing Library** + **jsdo
 - `tsx watch` ignora arquivos que começam com ponto, então corrigir o `.env` não reiniciava a API;
 - `--watch-path` funciona no Linux na prática, mas a documentação do Node 22 o declara suportado apenas em macOS e Windows. Não vale depender de algo que a documentação oficial diz não existir.
 
-O script `dev` é executado nos testes (`server.test.ts`), portanto roda no CI em Ubuntu e Windows, com Node 22.14.0 e 24.
+O script `dev` é executado nos testes (`server.test.ts`), portanto roda no CI em Ubuntu e Windows, com Node 22.13.0 e 24.
 
 **Porta ocupada:** no Express 5, o callback do `app.listen` também é chamado quando a porta não pode ser aberta (recebendo o erro). A API trata esse caso e encerra com uma mensagem clara (`a porta 3333 já está em uso...`), em vez de anunciar que está no ar e sair em silêncio.
 
@@ -251,6 +243,19 @@ CREATE TABLE accounts (
 | Seed **só na criação do banco**                                  | se quem avalia excluir todas as contas e reiniciar a API, elas não voltam sozinhas. Para recomeçar: `npm run db:reset`                                                                              |
 | `db:reset` recria as tabelas **dentro do arquivo**, sem apagá-lo | funciona com a API rodando: apagar o arquivo falharia no Windows (arquivo em uso) e, no Linux, a API continuaria usando o arquivo antigo                                                            |
 | Modo WAL                                                         | leituras não bloqueiam escritas; é o modo recomendado pelo `better-sqlite3`                                                                                                                         |
+
+#### Por que `better-sqlite3` 12 e não 13?
+
+A versão 13 foi a primeira escolha, por trazer os binários dentro do pacote, sem script de instalação. Ela caiu por dois problemas, encontrados ao testar no piso do projeto:
+
+| Problema                                                                                                                                                                                                                                                                     | Consequência                                                                                                                                                     |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| O binário da 13 usa Node-API 10, que só existe a partir do Node 22.14. O `engines` do pacote declara `>=22`, mas no 22.13 `new Database()` derruba o processo com _segmentation fault_, sem mensagem ([issue #1514](https://github.com/WiseLibs/better-sqlite3/issues/1514)) | exigiria subir o piso do projeto                                                                                                                                 |
+| Mesmo sem script declarado, o npm infere `node-gyp rebuild` porque o pacote publica o `binding.gyp`. O npm 11 permite negar isso no `allowScripts`, mas o **npm 10, que vem com o Node 22, ignora o `allowScripts`**                                                         | o `npm install` compilava C++ na máquina de quem instala; no Windows sem Visual Studio, **a instalação falhava** (pego pelo CI, na combinação Windows + Node 22) |
+
+A versão 12 funciona desde o Node 20, e o script dela baixa um binário pronto (há binários para Node 22 e 24 em Linux, macOS e Windows, x64 e arm64). Esse fluxo foi verificado com Node 22.13.0 + npm 10 e Node 24 + npm 11. O npm avisa que o `prebuild-install` não é mais mantido; o aviso é só informativo.
+
+**Trocou a versão do Node?** O binário baixado é específico de cada versão principal do Node. Ao trocar, por exemplo, do 22 para o 24, rode `npm rebuild better-sqlite3` (ou apague a `node_modules` e rode `npm install`). Sem isso, a API acusa `was compiled against a different Node.js version`.
 
 **Encerramento limpo:** no Ctrl+C a API fecha o banco antes de sair. Isso exigiu um cuidado: no modo watch, a API recebe o sinal **duas vezes** (do terminal e do watcher do Node), e, com o banco dentro de `apps/api` (o caso do `data/`), o segundo chega enquanto o banco está fechando. Isso se reproduz sempre; com o banco fora de `apps/api`, nunca. Com `process.once`, o primeiro sinal removia o listener, o Node voltava ao comportamento padrão e o segundo matava o processo no meio do fechamento, deixando os arquivos `-wal`/`-shm` para trás. O encerramento agora usa `process.on` com uma trava contra execução dupla. Há um teste que reproduz o cenário real e falha com a versão antiga.
 
@@ -292,13 +297,13 @@ Em desenvolvimento, o front chama `/api/...` no próprio endereço (`localhost:5
 
 ### Política de scripts de instalação
 
-O npm 11 bloqueia por padrão scripts de instalação de dependências (proteção contra ataques na cadeia de suprimentos). A lista do que é permitido fica explícita em `allowScripts`, no `package.json` raiz:
+O npm 11 bloqueia por padrão scripts de instalação de dependências (proteção contra ataques na cadeia de suprimentos). A lista do que é permitido fica explícita em `allowScripts`, no `package.json` raiz. O npm 10 (que vem com o Node 22) ignora essa lista e roda todos os scripts; por isso, os negados abaixo também foram verificados como inofensivos quando executados, e o CI no Node 22.13.0 instala com o npm 10.
 
-| Pacote            | Decisão | Motivo                                                                                                                                                                                                                                                                                              |
-| ----------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `@parcel/watcher` | negado  | dependência opcional do `sass`, usada apenas em modo _watch_ da CLI; o Vite não depende dela e há binários pré-compilados                                                                                                                                                                           |
-| `esbuild`         | negado  | dependência do `tsx`; o script só confere e otimiza o binário, que já vem como pacote opcional por plataforma. Verificado: o `tsx` funciona normalmente sem ele                                                                                                                                     |
-| `better-sqlite3`  | negado  | o pacote não declara script de instalação, mas o npm infere `node-gyp rebuild` porque ele publica o `binding.gyp`. Os binários de Linux, macOS e Windows (x64 e arm64) já vêm **dentro do pacote**; aprovar o script só faria compilar C++ na máquina de quem instala, exigindo Python e compilador |
+| Pacote            | Decisão      | Motivo                                                                                                                                                                                                                          |
+| ----------------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@parcel/watcher` | negado       | dependência opcional do `sass`, usada apenas em modo _watch_ da CLI; o Vite não depende dela e há binários pré-compilados                                                                                                       |
+| `esbuild`         | negado       | dependência do `tsx`; o script só confere e otimiza o binário, que já vem como pacote opcional por plataforma. Verificado: o `tsx` funciona normalmente sem ele                                                                 |
+| `better-sqlite3`  | **aprovado** | o script (`prebuild-install`) baixa o binário pronto para a plataforma e a versão do Node; só compila C++ se o download falhar. Sem ele, o pacote não funciona. Veja [por que a versão 12](#por-que-better-sqlite3-12-e-não-13) |
 
 ## Componentes e assets fornecidos
 
@@ -368,15 +373,15 @@ O trabalho foi quebrado em pequenas tasks, cada uma entregue em um Pull Request 
 
 ## Histórico de entregas
 
-| Task    | Descrição                                                                                                                                                  |
-| ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| TASK-00 | Commit inicial: `.gitignore` e esqueleto do README                                                                                                         |
-| TASK-01 | Monorepo com npm workspaces, Node 22 como versão mínima, `.editorconfig` e `.gitattributes`                                                                |
-| TASK-02 | Front-end base: Vite 8 + React 18 + TypeScript strict, dependências dos componentes e política de scripts de instalação                                    |
-| TASK-03 | Importação dos componentes e assets fornecidos, sem alterações                                                                                             |
-| TASK-04 | Padronização de código: ESLint, Prettier, commitlint e template de PR; Node 22.13 como piso                                                                |
-| TASK-05 | Formatação dos componentes fornecidos com Prettier, com equivalência comprovada (AST e CSS compilado)                                                      |
-| TASK-06 | Componentes fornecidos passando em lint e typecheck: imports diretos, tipos globais, acessibilidade e isolamento dos componentes não usados                |
-| TASK-07 | CI no GitHub Actions (Ubuntu e Windows × Node 22.13 e 24), hooks de git, Vitest com os primeiros testes e proteção da `main`                               |
-| TASK-08 | API Express com `.env` obrigatório validado (fail-fast), criação automática do `.env`, proxy do Vite e `npm run dev` subindo tudo                          |
-| TASK-09 | SQLite com `better-sqlite3`: migrations versionadas, seed das 4 contas na criação, `npm run db:reset`, encerramento limpo do banco e piso do Node em 22.14 |
+| Task    | Descrição                                                                                                                                   |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| TASK-00 | Commit inicial: `.gitignore` e esqueleto do README                                                                                          |
+| TASK-01 | Monorepo com npm workspaces, Node 22 como versão mínima, `.editorconfig` e `.gitattributes`                                                 |
+| TASK-02 | Front-end base: Vite 8 + React 18 + TypeScript strict, dependências dos componentes e política de scripts de instalação                     |
+| TASK-03 | Importação dos componentes e assets fornecidos, sem alterações                                                                              |
+| TASK-04 | Padronização de código: ESLint, Prettier, commitlint e template de PR; Node 22.13 como piso                                                 |
+| TASK-05 | Formatação dos componentes fornecidos com Prettier, com equivalência comprovada (AST e CSS compilado)                                       |
+| TASK-06 | Componentes fornecidos passando em lint e typecheck: imports diretos, tipos globais, acessibilidade e isolamento dos componentes não usados |
+| TASK-07 | CI no GitHub Actions (Ubuntu e Windows × Node 22.13 e 24), hooks de git, Vitest com os primeiros testes e proteção da `main`                |
+| TASK-08 | API Express com `.env` obrigatório validado (fail-fast), criação automática do `.env`, proxy do Vite e `npm run dev` subindo tudo           |
+| TASK-09 | SQLite com `better-sqlite3`: migrations versionadas, seed das 4 contas na criação, `npm run db:reset` e encerramento limpo do banco         |
