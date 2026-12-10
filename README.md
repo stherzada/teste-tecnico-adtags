@@ -18,6 +18,7 @@ Solução do teste técnico para a vaga de Desenvolvedor, composta por duas ques
 - [Padronização de código](#padronização-de-código)
 - [Integração contínua (CI)](#integração-contínua-ci)
 - [Testes](#testes)
+- [API](#api-appsapi)
 - [Stack do front-end](#stack-do-front-end-appsweb)
 - [Componentes e assets fornecidos](#componentes-e-assets-fornecidos)
 - [Processo de desenvolvimento](#processo-de-desenvolvimento)
@@ -40,23 +41,46 @@ Com **nvm**, use `nvm install` (e não `nvm use`): ele lê o `.nvmrc`, instala o
 
 ```bash
 nvm install       # opcional, para quem usa nvm
-npm install
-npm run dev:web     # front-end em http://localhost:5173
+npm install       # instala tudo e cria os arquivos .env
+npm run dev       # sobe a API (3333) e o front-end (5173) juntos
 ```
 
-_A API e o banner entram nas próximas tasks; o objetivo final é subir tudo com um único `npm run dev`._
+Acesse **http://localhost:5173**. Para conferir se a API está no ar: http://localhost:5173/api/health → `{"status":"ok"}`.
+
+_O banner (Questão 2) entra nas próximas tasks._
+
+### Configuração (`.env`)
+
+Os arquivos `.env` são **obrigatórios**, mas **não exigem nenhum passo manual**: o `npm install` cria cada um a partir do `.env.example` do app, se ainda não existir (script `postinstall`, em `scripts/setup-env.mjs`). Quem quiser mudar algo edita o `.env`; ele não é versionado.
+
+| Arquivo         | Variável           | Padrão do exemplo       | Uso                                                              |
+| --------------- | ------------------ | ----------------------- | ---------------------------------------------------------------- |
+| `apps/api/.env` | `PORT`             | `3333`                  | porta da API                                                     |
+| `apps/api/.env` | `NODE_ENV`         | `development`           | `development`, `production` ou `test`                            |
+| `apps/web/.env` | `API_PROXY_TARGET` | `http://localhost:3333` | para onde o Vite encaminha as chamadas `/api` em desenvolvimento |
+
+**Validação na inicialização (fail-fast):** a API valida o `.env` com **zod** antes de subir e **não tem valores padrão no código**: se algo faltar ou estiver errado, ela encerra na hora, listando todos os problemas:
+
+```
+❌ Configuração inválida em apps/api/.env:
+  • PORT: esperado um número (recebido "abc")
+```
+
+O front-end faz o mesmo com o `API_PROXY_TARGET` ao rodar `npm run dev`. Em modo de desenvolvimento, a API reinicia sozinha quando o código **ou o `.env`** muda, então basta corrigir o arquivo e salvar.
 
 ### Scripts disponíveis (raiz)
 
-| Script                 | O que faz                                                                  |
-| ---------------------- | -------------------------------------------------------------------------- |
-| `npm run dev:web`      | sobe o front-end com Vite em modo desenvolvimento                          |
-| `npm run build`        | gera o build de produção de todos os workspaces                            |
-| `npm run typecheck`    | checagem de tipos TypeScript (modo `strict`) em todos os workspaces        |
-| `npm test`             | roda os testes (Vitest) de todos os workspaces                             |
-| `npm run lint`         | ESLint em todo o monorepo (`lint:fix` corrige o que for automático)        |
-| `npm run format`       | formata o código com Prettier (`format:check` apenas verifica)             |
-| `npm run lint:commits` | valida as mensagens dos commits da branch atual contra o padrão do projeto |
+| Script                 | O que faz                                                                               |
+| ---------------------- | --------------------------------------------------------------------------------------- |
+| `npm run dev`          | sobe a API e o front-end juntos (`concurrently`, logs prefixados com `[api]` e `[web]`) |
+| `npm run dev:api`      | sobe só a API, reiniciando quando o código ou o `.env` muda                             |
+| `npm run dev:web`      | sobe o front-end com Vite em modo desenvolvimento                                       |
+| `npm run build`        | gera o build de produção de todos os workspaces                                         |
+| `npm run typecheck`    | checagem de tipos TypeScript (modo `strict`) em todos os workspaces                     |
+| `npm test`             | roda os testes (Vitest) de todos os workspaces                                          |
+| `npm run lint`         | ESLint em todo o monorepo (`lint:fix` corrige o que for automático)                     |
+| `npm run format`       | formata o código com Prettier (`format:check` apenas verifica)                          |
+| `npm run lint:commits` | valida as mensagens dos commits da branch atual contra o padrão do projeto              |
 
 ## Estrutura do repositório
 
@@ -66,7 +90,7 @@ Monorepo com **npm workspaces**: um único `npm install` na raiz instala as depe
 .
 ├── apps/
 │   ├── web/       → Questão 1: front-end React + Vite
-│   ├── api/       → Questão 1: API Express + SQLite (em breve)
+│   ├── api/       → Questão 1: API Express (+ SQLite na TASK-09)
 │   └── banner/    → Questão 2: script do banner GPT (em breve)
 └── packages/
     └── shared/    → schemas de validação compartilhados entre front e API (em breve)
@@ -158,14 +182,56 @@ Workflow em `.github/workflows/ci.yml`, executado em todo Pull Request e em todo
 
 ## Testes
 
-Testes com **Vitest** + **Testing Library** em ambiente **jsdom**, em `apps/web/src/test/`. Para não misturar arquivos novos com o material enviado, os testes dos componentes fornecidos ficam fora de `components/`.
+Testes com **Vitest** em todo o monorepo: no front, **Testing Library** + **jsdom** (`apps/web/src/test/`); na API, **supertest** (`apps/api/test/`). Para não misturar arquivos novos com o material enviado, os testes dos componentes fornecidos ficam fora de `components/`.
 
 | Arquivo                           | O que garante                                                                                                                                                                                                                              |
 | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `components/CardAccount.test.tsx` | nome acessível e `aria-expanded` do botão "⋮"; acionamento por teclado (Tab + Enter); `aria-controls` só com o menu aberto; "Editar" e "Excluir" chamam seus handlers **sem** disparar o botão "⋮" (a mudança de comportamento da TASK-06) |
 | `components/ModalDelete.test.tsx` | pergunta com o nome da conta; fechamento pelo botão "Fechar"; confirmação; overlay oculto das tecnologias assistivas                                                                                                                       |
+| `apps/api/test/app.test.ts`       | `/api/health`, ausência do `X-Powered-By`, 404 e JSON malformado no formato de erro padrão                                                                                                                                                 |
+| `apps/api/test/env.test.ts`       | conversão e validação do `.env`, mensagens com o valor recebido, todas as variáveis ausentes listadas de uma vez                                                                                                                           |
+| `apps/api/test/server.test.ts`    | **processo real**: encerra com código 1 com `.env` inválido e com porta ocupada; com configuração válida, sobe e responde                                                                                                                  |
 
 **Imports de `public/` nos testes:** os componentes importam imagens por caminho absoluto (`import iconCard from '/ic-card.png'`). No app, o Vite transforma isso na URL `/ic-card.png`; no Vitest do **Windows**, o caminho virava `file:///ic-card.png`, inválido sem letra de unidade, e as suítes nem carregavam. Um plugin no `vite.config.ts`, ativo **somente em modo de teste**, resolve esses imports para a mesma URL que o Vite gera no app, sem alterar os componentes. Um teste confere que a imagem do card recebe `src="/ic-card.png"`.
+
+## API (`apps/api`)
+
+| Tecnologia | Versão        | Por quê                                                                                     |
+| ---------- | ------------- | ------------------------------------------------------------------------------------------- |
+| Express    | 5             | exigência da vaga; a v5 trata erros de handlers `async` nativamente                         |
+| zod        | 4             | validação do `.env` (e, a partir da TASK-10, dos dados de conta, compartilhada com o front) |
+| tsx        | 4             | executa TypeScript diretamente em desenvolvimento, sem etapa de build                       |
+| TypeScript | 5.9, `strict` | build para `dist/` com `npm run build`, executado com `node dist/server.js`                 |
+
+**Organização:** `src/app.ts` monta a aplicação (sem abrir porta), o que permite testá-la com **supertest** sem subir servidor; `src/server.ts` carrega e valida o `.env` e abre a porta.
+
+**Modo desenvolvimento:** usa o **watch nativo do Node** (`--watch-path=src --watch-path=.env`), e não o `tsx watch`. O `tsx watch` ignora arquivos que começam com ponto, então corrigir o `.env` não reiniciava a API. O watch nativo cobre os dois casos e foi verificado também no Node 22.13.0, o piso do projeto.
+
+**Porta ocupada:** no Express 5, o callback do `app.listen` também é chamado quando a porta não pode ser aberta (recebendo o erro). A API trata esse caso e encerra com uma mensagem clara (`a porta 3333 já está em uso...`), em vez de anunciar que está no ar e sair em silêncio.
+
+### Endpoints
+
+| Método | Rota          | Resposta                 |
+| ------ | ------------- | ------------------------ |
+| `GET`  | `/api/health` | `200 { "status": "ok" }` |
+
+### Formato de erro
+
+Todas as respostas de erro seguem o mesmo formato, para o front-end tratar pelo `code`, sem depender do texto:
+
+```json
+{ "error": { "code": "NOT_FOUND", "message": "Rota GET /api/xyz não encontrada." } }
+```
+
+| Situação                  | Status | `code`                                            |
+| ------------------------- | ------ | ------------------------------------------------- |
+| rota inexistente          | 404    | `NOT_FOUND`                                       |
+| corpo com JSON malformado | 400    | `INVALID_JSON`                                    |
+| erro inesperado           | 500    | `INTERNAL_ERROR` (detalhes só no log do servidor) |
+
+### Sem CORS
+
+Em desenvolvimento, o front chama `/api/...` no próprio endereço (`localhost:5173`) e o **proxy do Vite** encaminha para a API. Para o navegador, front e API estão na mesma origem, então não há configuração de CORS para manter.
 
 ## Stack do front-end (`apps/web`)
 
@@ -183,9 +249,10 @@ Testes com **Vitest** + **Testing Library** em ambiente **jsdom**, em `apps/web/
 
 O npm 11 bloqueia por padrão scripts de instalação de dependências (proteção contra ataques na cadeia de suprimentos). A lista do que é permitido fica explícita em `allowScripts`, no `package.json` raiz:
 
-| Pacote            | Decisão | Motivo                                                                                                                    |
-| ----------------- | ------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `@parcel/watcher` | negado  | dependência opcional do `sass`, usada apenas em modo _watch_ da CLI; o Vite não depende dela e há binários pré-compilados |
+| Pacote            | Decisão | Motivo                                                                                                                                                          |
+| ----------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@parcel/watcher` | negado  | dependência opcional do `sass`, usada apenas em modo _watch_ da CLI; o Vite não depende dela e há binários pré-compilados                                       |
+| `esbuild`         | negado  | dependência do `tsx`; o script só confere e otimiza o binário, que já vem como pacote opcional por plataforma. Verificado: o `tsx` funciona normalmente sem ele |
 
 ## Componentes e assets fornecidos
 
@@ -265,3 +332,4 @@ O trabalho foi quebrado em pequenas tasks, cada uma entregue em um Pull Request 
 | TASK-05 | Formatação dos componentes fornecidos com Prettier, com equivalência comprovada (AST e CSS compilado)                                       |
 | TASK-06 | Componentes fornecidos passando em lint e typecheck: imports diretos, tipos globais, acessibilidade e isolamento dos componentes não usados |
 | TASK-07 | CI no GitHub Actions (Ubuntu e Windows × Node 22.13 e 24), hooks de git, Vitest com os primeiros testes e proteção da `main`                |
+| TASK-08 | API Express com `.env` obrigatório validado (fail-fast), criação automática do `.env`, proxy do Vite e `npm run dev` subindo tudo           |
