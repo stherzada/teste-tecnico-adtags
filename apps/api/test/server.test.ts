@@ -3,8 +3,11 @@ import { once } from 'node:events';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { createServer } from 'node:net';
 import type { AddressInfo } from 'node:net';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+
+import { openDatabase } from '../src/db/database.js';
 
 const apiRoot = join(import.meta.dirname, '..');
 
@@ -123,4 +126,27 @@ describe('encerramento do servidor', () => {
       }
     },
   );
+});
+
+describe('script db:reset', () => {
+  it('recria o banco do .env com as contas de exemplo', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'adtags-reset-'));
+    const path = join(dir, 'accounts.db');
+    try {
+      const before = openDatabase(path).db;
+      before.exec('DELETE FROM accounts');
+      before.close();
+
+      const { child, output } = runServer({ DATABASE_PATH: path }, scriptArgs('db:reset'));
+      const code = await new Promise((resolve) => child.on('exit', resolve));
+
+      expect(code).toBe(0);
+      expect(output()).toContain('recriado com 4 contas de exemplo');
+      const after = openDatabase(path).db;
+      expect(after.prepare('SELECT count(*) FROM accounts').pluck().get()).toBe(4);
+      after.close();
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
 });
