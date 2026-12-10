@@ -404,6 +404,7 @@ Os componentes fornecidos usam variáveis CSS (`var(--blue-500)`, `var(--grey-30
 | `--grey-700` | `#151a21` | títulos ("Contas", título e labels dos modais)                        |
 | `--grey-600` | `#373f4a` | textos do corpo (subtítulo, nome e descrição do card, valor do input) |
 | `--grey-300` | `#d9dde4` | bordas e divisórias dos cards                                         |
+| `--grey-350` | `#c1cad3` | placeholder dos campos do modal                                       |
 | `--grey-200` | `#f5f6f8` | divisórias claras (abaixo do título da página e nos modais)           |
 
 Detalhes do método:
@@ -530,13 +531,13 @@ Os valores vão sem espaços nas pontas (o schema faz o `trim`), e o Enter em qu
 
 **Decisões e desvios intencionais:**
 
-| Ponto                          | Decisão                                                                                                                                                                                                                                      |
-| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Asterisco vermelho nos rótulos | não está nas imagens. Marca os dois campos como obrigatórios para quem vê; para leitores de tela, o asterisco é oculto e o `aria-required` informa o mesmo                                                                                   |
-| Cor do placeholder             | as imagens usam `#c1cad3`, com contraste de 1,7:1 sobre branco, ilegível para muita gente. Foi usado `--grey-500` (`#696f77`, 5,1:1). O seletor fornecido (`&:placeholder`) estava errado e não aplicava cor nenhuma                         |
-| Clique fora do modal           | não fecha: um clique acidental perderia o que foi digitado. Esc, "X" e "Voltar" continuam disponíveis                                                                                                                                        |
-| Limite de caracteres           | a descrição mantém o `maxLength={40}` do componente, coerente com a dica "Máximo de 40 caracteres". O nome não tem `maxLength`: a dica não cita o limite, então quem passar de 50 vê a mensagem, em vez de ter as teclas ignoradas sem aviso |
-| Textos                         | seguem as imagens, onde o componente divergia: "Nome da conta", "Ex.: AdOps", "Ex.: Conta que gerencia tais classes de repositórios.", "Criar conta" e "Salvar alterações"                                                                   |
+| Ponto                          | Decisão                                                                                                                                                                                                                                                                                                                               |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Asterisco vermelho nos rótulos | não está nas imagens. Marca os dois campos como obrigatórios para quem vê; para leitores de tela, o asterisco é oculto e o `aria-required` informa o mesmo                                                                                                                                                                            |
+| Cor do placeholder             | `--grey-350` (`#c1cad3`), a cor das imagens, com `opacity: 1` para o Firefox não clarear ainda mais. O contraste é baixo (1,7:1), mas o placeholder é só um exemplo: o rótulo e a dica abaixo do campo, que dizem o que preencher, têm contraste alto. O seletor fornecido (`&:placeholder`) estava errado e não aplicava cor nenhuma |
+| Clique fora do modal           | não fecha: um clique acidental perderia o que foi digitado. Esc, "X" e "Voltar" continuam disponíveis                                                                                                                                                                                                                                 |
+| Limite de caracteres           | a descrição mantém o `maxLength={40}` do componente, coerente com a dica "Máximo de 40 caracteres". O nome não tem `maxLength`: a dica não cita o limite, então quem passar de 50 vê a mensagem, em vez de ter as teclas ignoradas sem aviso                                                                                          |
+| Textos                         | seguem as imagens, onde o componente divergia: "Nome da conta", "Ex.: AdOps", "Ex.: Conta que gerencia tais classes de repositórios.", "Criar conta" e "Salvar alterações"                                                                                                                                                            |
 
 **Conferência visual:** no Playwright, em 1366×777, título, rótulos, campos e dicas ficaram a até 1px das imagens 3 e 5. Os botões do rodapé saem ~5px mais altos: o `Button` fornecido não tem variação de tamanho, e o layout parece usar um menor só no modal. No celular, o modal ocupa a largura com 16px de margem e rola por dentro se faltar altura.
 
