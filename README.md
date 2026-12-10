@@ -13,6 +13,7 @@ Solução do teste técnico para a vaga de Desenvolvedor, composta por duas ques
 
 - [Como rodar](#como-rodar)
 - [Estrutura do repositório](#estrutura-do-repositório)
+- [Padronização de código](#padronização-de-código)
 - [Stack do front-end](#stack-do-front-end-appsweb)
 - [Componentes e assets fornecidos](#componentes-e-assets-fornecidos)
 - [Processo de desenvolvimento](#processo-de-desenvolvimento)
@@ -22,10 +23,10 @@ Solução do teste técnico para a vaga de Desenvolvedor, composta por duas ques
 
 ### Pré-requisitos
 
-| Ferramenta | Versão                | Observação                                      |
-| ---------- | --------------------- | ----------------------------------------------- |
-| Node.js    | **22.13 ou superior** | exigência do Vite 8 · versão fixada em `.nvmrc` |
-| npm        | 10 ou superior        | já vem com o Node 22                            |
+| Ferramenta | Versão                | Observação                                                  |
+| ---------- | --------------------- | ----------------------------------------------------------- |
+| Node.js    | **22.13 ou superior** | piso exigido pelas dependências · versão fixada em `.nvmrc` |
+| npm        | 10 ou superior        | já vem com o Node 22                                        |
 
 O `.npmrc` ativa `engine-strict`: se a versão do Node for anterior à 22.13, o `npm install` para logo no início com uma mensagem clara, em vez de falhar depois com um erro obscuro.
 
@@ -43,11 +44,14 @@ _A API e o banner entram nas próximas tasks; o objetivo final é subir tudo com
 
 ### Scripts disponíveis (raiz)
 
-| Script              | O que faz                                                           |
-| ------------------- | ------------------------------------------------------------------- |
-| `npm run dev:web`   | sobe o front-end com Vite em modo desenvolvimento                   |
-| `npm run build`     | gera o build de produção de todos os workspaces                     |
-| `npm run typecheck` | checagem de tipos TypeScript (modo `strict`) em todos os workspaces |
+| Script                 | O que faz                                                                  |
+| ---------------------- | -------------------------------------------------------------------------- |
+| `npm run dev:web`      | sobe o front-end com Vite em modo desenvolvimento                          |
+| `npm run build`        | gera o build de produção de todos os workspaces                            |
+| `npm run typecheck`    | checagem de tipos TypeScript (modo `strict`) em todos os workspaces        |
+| `npm run lint`         | ESLint em todo o monorepo (`lint:fix` corrige o que for automático)        |
+| `npm run format`       | formata o código com Prettier (`format:check` apenas verifica)             |
+| `npm run lint:commits` | valida as mensagens dos commits da branch atual contra o padrão do projeto |
 
 ## Estrutura do repositório
 
@@ -69,6 +73,47 @@ Monorepo com **npm workspaces**: um único `npm install` na raiz instala as depe
 
 - **`.editorconfig`**: indentação de 2 espaços, UTF-8 e quebra de linha final, em qualquer editor.
 - **`.gitattributes`**: força finais de linha `LF` no repositório. Sem isso, ao clonar no Windows os arquivos podem vir com `CRLF`, o que quebraria a checagem de formatação no CI (que roda também em Windows).
+
+### Por que Node 22.13?
+
+O piso é o **maior mínimo exigido pelas dependências** do projeto: hoje, o Vite 8 pede 22.12 e o `eslint-visitor-keys` (usado pelo `typescript-eslint`) pede 22.13. Como o `engine-strict` está ligado, o piso declarado precisa ser compatível com **todas** as dependências; caso contrário, o `npm install` seria recusado mesmo numa versão "suportada".
+
+## Padronização de código
+
+| Ferramenta                 | Papel                                                               | Configuração                       |
+| -------------------------- | ------------------------------------------------------------------- | ---------------------------------- |
+| **ESLint 9** (flat config) | qualidade: bugs prováveis, regras de hooks do React, acessibilidade | `eslint.config.mjs`                |
+| **Prettier**               | formatação: aspas simples, 100 colunas, vírgula final               | `.prettierrc.json`                 |
+| **commitlint**             | padrão das mensagens de commit                                      | `commitlint.config.mjs`            |
+| **Template de PR**         | estrutura da descrição de todo PR                                   | `.github/pull_request_template.md` |
+
+**Regras do ESLint:** `@eslint/js` e `typescript-eslint` (recomendadas) em todo o monorepo; no front, `react-hooks` (regras dos hooks), `react-refresh` (HMR do Vite) e **`jsx-a11y`** (acessibilidade: elementos clicáveis sem suporte a teclado, imagens sem `alt` etc.). O `eslint-config-prettier` entra por último para que o ESLint não brigue com o Prettier: **o ESLint cuida da qualidade, o Prettier da forma**.
+
+O ESLint está na v9, e não na 10, porque o `eslint-plugin-jsx-a11y` ainda não suporta a v10.
+
+### Padrão de commits
+
+```
+TASK-NN | tipo: descrição em inglês
+```
+
+Tipos aceitos: `feat`, `fix`, `chore`, `docs`, `style`, `refactor`, `test`, `ci`. O commitlint usa um parser próprio para esse formato e rejeita, por exemplo:
+
+| Mensagem                    | Motivo da rejeição                                              |
+| --------------------------- | --------------------------------------------------------------- |
+| `fix stuff`                 | sem número de task nem tipo                                     |
+| `TASK-5 \| feat: x`         | número da task com menos de 2 dígitos                           |
+| `TASK-05 \| feature: add x` | tipo fora da lista                                              |
+| `#5 \| feat: add x`         | `#` no início é tratado como comentário pelo git e a linha some |
+
+### Das regras definidas às regras obrigatórias
+
+As regras entram **antes** de serem obrigatórias, de propósito. Os componentes fornecidos ainda não passam nelas (53 problemas de lint, 38 arquivos fora do padrão de formatação), e torná-las obrigatórias agora bloquearia os próprios PRs que as corrigem:
+
+1. **TASK-04**: regras definidas (este PR).
+2. **TASK-05**: formatação dos componentes fornecidos (só Prettier).
+3. **TASK-06**: correções de lint e tipos nos componentes.
+4. **TASK-07**: regras passam a ser **obrigatórias**: hooks de git locais (Husky + lint-staged + commitlint) e pipeline de CI bloqueando o merge.
 
 ## Stack do front-end (`apps/web`)
 
@@ -131,3 +176,4 @@ O trabalho foi quebrado em pequenas tasks, cada uma entregue em um Pull Request 
 | TASK-01 | Monorepo com npm workspaces, Node 22 como versão mínima, `.editorconfig` e `.gitattributes`                             |
 | TASK-02 | Front-end base: Vite 8 + React 18 + TypeScript strict, dependências dos componentes e política de scripts de instalação |
 | TASK-03 | Importação dos componentes e assets fornecidos, sem alterações                                                          |
+| TASK-04 | Padronização de código: ESLint, Prettier, commitlint e template de PR; Node 22.13 como piso                             |
