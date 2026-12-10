@@ -1,5 +1,5 @@
 import React from 'react';
-import { Icons } from '../';
+import { Icons } from '../Icons/Icons';
 import styles from './styles.module.scss';
 import { Link } from 'react-router-dom';
 

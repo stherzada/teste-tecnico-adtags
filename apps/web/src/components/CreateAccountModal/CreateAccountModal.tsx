@@ -1,7 +1,8 @@
 import React from 'react';
 
 import styles from './styles.module.scss';
-import { Icons, Button } from '../';
+import Button from '../Button/button';
+import { Icons } from '../Icons/Icons';
 import { useForm } from 'react-hook-form';
 import { UseMutationResult } from '@tanstack/react-query';
 
