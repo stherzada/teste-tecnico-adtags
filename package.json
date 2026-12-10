@@ -15,6 +15,7 @@
     "dev": "concurrently --names api,web --prefix-colors blue,magenta \"npm:dev:api\" \"npm:dev:web\"",
     "dev:api": "npm run dev -w @adtags/api",
     "dev:web": "npm run dev -w @adtags/web",
+    "dev:banner": "npm run dev -w @adtags/banner",
     "db:reset": "npm run db:reset -w @adtags/api",
     "build": "npm run build --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",

@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Demonstração do banner GPT</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        padding: 24px 24px 140px;
+        background-color: #f4f6f8;
+        font-family:
+          system-ui,
+          -apple-system,
+          'Segoe UI',
+          Roboto,
+          sans-serif;
+        line-height: 1.6;
+        color: #1f2933;
+      }
+
+      main {
+        max-width: 720px;
+        margin: 0 auto;
+      }
+
+      h1 {
+        margin: 0 0 8px;
+        font-size: 28px;
+        line-height: 1.2;
+      }
+
+      .status {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+        gap: 12px;
+        margin: 24px 0;
+        padding: 16px;
+        border: 1px solid #d5dde5;
+        border-radius: 8px;
+        background-color: #ffffff;
+      }
+
+      .status dt {
+        font-size: 13px;
+        color: #52606d;
+      }
+
+      .status dd {
+        margin: 0;
+        font-size: 20px;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+      }
+
+      a {
+        color: #2448d6;
+      }
+
+      .placeholder {
+        height: 12px;
+        margin: 12px 0;
+        border-radius: 6px;
+        background-color: #dfe5eb;
+      }
+
+      .placeholder:nth-child(3n) {
+        width: 70%;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Uma página qualquer</h1>
+      <p>
+        Esta página não tem nada além de conteúdo e da tag
+        <code>&lt;script src="banner-gpt.js"&gt;&lt;/script&gt;</code> no fim do <code>body</code>.
+        O banner é desenhado pelo script, flutuando sobre o conteúdo.
+      </p>
+
+      <dl class="status" aria-live="polite">
+        <div>
+          <dt>Formato entregue</dt>
+          <dd id="status-format">carregando…</dd>
+        </div>
+        <div>
+          <dt>Refreshes</dt>
+          <dd id="status-refreshes">0</dd>
+        </div>
+        <div>
+          <dt>Próximo refresh</dt>
+          <dd id="status-next">–</dd>
+        </div>
+      </dl>
+
+      <p>
+        <a href="?banner_debug=1">Abrir com logs no console (<code>?banner_debug=1</code>)</a>
+      </p>
+
+      <div aria-hidden="true">
+        <div class="placeholder"></div>
+        <div class="placeholder"></div>
+        <div class="placeholder"></div>
+        <div class="placeholder"></div>
+        <div class="placeholder"></div>
+        <div class="placeholder"></div>
+        <div class="placeholder"></div>
+        <div class="placeholder"></div>
+        <div class="placeholder"></div>
+      </div>
+    </main>
+
+    <script>
+      (() => {
+        const SLOT_ID = 'banner-gpt-qa1-slot';
+        const REFRESH_INTERVAL_S = 30;
+        const format = document.getElementById('status-format');
+        const refreshes = document.getElementById('status-refreshes');
+        const next = document.getElementById('status-next');
+        let requests = 0;
+        let lastRequestAt = 0;
+
+        window.googletag = window.googletag || { cmd: [] };
+        window.googletag.cmd.push(() => {
+          const pubads = window.googletag.pubads();
+          const isBanner = (event) => event.slot.getSlotElementId() === SLOT_ID;
+
+          pubads.addEventListener('slotRequested', (event) => {
+            if (!isBanner(event)) return;
+            requests += 1;
+            lastRequestAt = Date.now();
+            refreshes.textContent = String(requests - 1);
+          });
+
+          pubads.addEventListener('slotRenderEnded', (event) => {
+            if (!isBanner(event)) return;
+            format.textContent = event.isEmpty ? 'sem anúncio' : event.size.join('x');
+          });
+        });
+
+        window.setInterval(() => {
+          if (!lastRequestAt) return;
+          const elapsed = Math.floor((Date.now() - lastRequestAt) / 1000);
+          next.textContent = `${Math.max(0, REFRESH_INTERVAL_S - elapsed)}s`;
+        }, 1000);
+      })();
+    </script>
+    <script src="banner-gpt.js"></script>
+  </body>
+</html>
