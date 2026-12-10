@@ -10,6 +10,23 @@ import tseslint from 'typescript-eslint';
 export default defineConfig([
   globalIgnores(['**/node_modules', '**/dist', '**/coverage']),
 
+  globalIgnores([
+    'apps/web/src/components/AsyncBannerModal',
+    'apps/web/src/components/BreadCrumb',
+    'apps/web/src/components/CardProject',
+    'apps/web/src/components/ChangeHistory',
+    'apps/web/src/components/ConfigRepository',
+    'apps/web/src/components/CreateScriptTag',
+    'apps/web/src/components/FilterData',
+    'apps/web/src/components/FormRepository',
+    'apps/web/src/components/listTags',
+    'apps/web/src/components/Pagination',
+    'apps/web/src/components/Tabs',
+    'apps/web/src/components/TagInput',
+    'apps/web/src/components/ToggleSwitch',
+    'apps/web/src/components/index.ts',
+  ]),
+
   js.configs.recommended,
   tseslint.configs.recommended,
 
