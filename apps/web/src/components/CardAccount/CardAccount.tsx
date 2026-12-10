@@ -22,13 +22,26 @@ const CardAccount: React.FC<ICardAccountProps> = ({
             <span>{description}</span>
           </div>
         </div>
-        <div onClick={() => handleEditAccount(id, name, description)} className={styles.dropdown}>
-          {Icons['iconMoreVertical']}
+        <div className={styles.dropdown}>
+          <button
+            type="button"
+            className={styles.dropdownToggle}
+            aria-label={`Opções da conta ${name}`}
+            aria-expanded={selectedId === id}
+            aria-controls={`account-actions-${id}`}
+            onClick={() => handleEditAccount(id, name, description)}
+          >
+            {Icons['iconMoreVertical']}
+          </button>
 
           {selectedId === id && (
-            <div className={styles.dropdownContent}>
-              <p onClick={() => editModal?.(id, name, description)}>{Icons['IcEdit']} Editar</p>
-              <p onClick={() => handleDeleteAccount?.(id)}>{Icons['IcDelete']} Excluir</p>
+            <div id={`account-actions-${id}`} className={styles.dropdownContent}>
+              <button type="button" onClick={() => editModal?.(id, name, description)}>
+                {Icons['IcEdit']} Editar
+              </button>
+              <button type="button" onClick={() => handleDeleteAccount?.(id)}>
+                {Icons['IcDelete']} Excluir
+              </button>
             </div>
           )}
         </div>

@@ -40,6 +40,13 @@
 
     .dropdown {
       position: relative;
+    }
+
+    .dropdownToggle {
+      display: flex;
+      padding: 0;
+      border: none;
+      background: none;
       cursor: pointer;
     }
 
@@ -57,8 +64,11 @@
       align-items: center;
       justify-content: center;
 
-      p {
+      button {
         padding: 12px 16px;
+        border: none;
+        background: none;
+        font-family: inherit;
         cursor: pointer;
         display: flex;
         align-items: center;
