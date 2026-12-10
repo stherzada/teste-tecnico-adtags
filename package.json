@@ -12,6 +12,8 @@
     "npm": ">=10"
   },
   "scripts": {
+    "dev": "concurrently --names api,web --prefix-colors blue,magenta \"npm:dev:api\" \"npm:dev:web\"",
+    "dev:api": "npm run dev -w @adtags/api",
     "dev:web": "npm run dev -w @adtags/web",
     "build": "npm run build --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",
