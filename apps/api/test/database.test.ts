@@ -1,6 +1,8 @@
-import { existsSync, mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+
+import Database from 'better-sqlite3';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import {
@@ -12,6 +14,8 @@ import {
 import { API_ROOT } from '../src/env.js';
 import type { Db } from '../src/db/database.js';
 import { migrations } from '../src/db/migrations.js';
+import { nameKey } from '../src/db/name-key.js';
+import { createAccountsRepository, NameTakenError } from '../src/accounts/repository.js';
 import { SEED_ACCOUNTS } from '../src/db/seed.js';
 
 const openDbs: Db[] = [];
@@ -100,13 +104,32 @@ describe('openDatabase', () => {
 
 describe('regras da tabela accounts', () => {
   const insert = (db: Db, name: string, description = 'Descrição') =>
-    db.prepare('INSERT INTO accounts (name, description) VALUES (?, ?)').run(name, description);
+    db
+      .prepare('INSERT INTO accounts (name, name_key, description) VALUES (?, ?, ?)')
+      .run(name, nameKey(name), description);
 
-  it('não permite dois nomes iguais, ignorando maiúsculas e minúsculas', () => {
+  it('não permite dois nomes iguais, ignorando maiúsculas, minúsculas e acentos maiúsculos', () => {
+    const { db } = open();
+    insert(db, 'Ação');
+
+    expect(() => insert(db, 'adops')).toThrow(/UNIQUE constraint failed: accounts.name_key/);
+    expect(() => insert(db, 'TIME UX')).toThrow(/UNIQUE constraint failed: accounts.name_key/);
+    expect(() => insert(db, 'AÇÃO')).toThrow(/UNIQUE constraint failed: accounts.name_key/);
+  });
+
+  it('trata como iguais as formas compostas e decompostas do mesmo acento', () => {
+    const { db } = open();
+    insert(db, 'Ação'.normalize('NFC'));
+
+    expect(() => insert(db, 'ação'.normalize('NFD'))).toThrow(/UNIQUE constraint failed/);
+  });
+
+  it('exige a chave do nome', () => {
     const { db } = open();
 
-    expect(() => insert(db, 'adops')).toThrow(/UNIQUE constraint failed: accounts.name/);
-    expect(() => insert(db, 'TIME UX')).toThrow(/UNIQUE constraint failed: accounts.name/);
+    expect(() =>
+      db.prepare("INSERT INTO accounts (name, description) VALUES ('Sem chave', 'x')").run(),
+    ).toThrow(/NOT NULL constraint failed: accounts.name_key/);
   });
 
   it('exige nome entre 1 e 50 caracteres', () => {
@@ -130,7 +153,9 @@ describe('resetDatabase', () => {
   it('volta ao estado inicial, com os ids recomeçando do 1', () => {
     const { db } = open();
     db.exec("DELETE FROM accounts WHERE name = 'AdOps'");
-    db.prepare("INSERT INTO accounts (name, description) VALUES ('Extra', 'x')").run();
+    db.prepare(
+      "INSERT INTO accounts (name, name_key, description) VALUES ('Extra', 'extra', 'x')",
+    ).run();
 
     resetDatabase(db);
 
@@ -169,5 +194,76 @@ describe('describeLocation', () => {
 
   it('identifica o banco em memória', () => {
     expect(describeLocation(':memory:')).toBe('em memória');
+  });
+});
+
+describe('migration 2: chave normalizada do nome', () => {
+  function createVersion1Database(path: string) {
+    mkdirSync(dirname(path), { recursive: true });
+    const db = new Database(path);
+    db.exec(migrations[0] as string);
+    const insert = db.prepare(
+      'INSERT INTO accounts (name, description, created_at, updated_at) VALUES (?, ?, ?, ?)',
+    );
+    insert.run('Time UX', 'Primeira', '2026-01-01T00:00:00.000Z', '2026-01-02T00:00:00.000Z');
+    insert.run('Ação', 'Segunda', '2026-01-03T00:00:00.000Z', '2026-01-03T00:00:00.000Z');
+    insert.run('Excluída', 'Terceira', '2026-01-04T00:00:00.000Z', '2026-01-04T00:00:00.000Z');
+    db.exec("DELETE FROM accounts WHERE name = 'Excluída'");
+    db.pragma('user_version = 1');
+    db.close();
+  }
+
+  it('preserva as contas, os ids e as datas, e preenche a chave do nome', () => {
+    const path = tempDbPath();
+    createVersion1Database(path);
+
+    const { db, created } = open(path);
+
+    expect(created).toBe(false);
+    expect(db.pragma('user_version', { simple: true })).toBe(migrations.length);
+    expect(db.prepare('SELECT * FROM accounts ORDER BY id').all()).toEqual([
+      {
+        id: 1,
+        name: 'Time UX',
+        name_key: 'time ux',
+        description: 'Primeira',
+        created_at: '2026-01-01T00:00:00.000Z',
+        updated_at: '2026-01-02T00:00:00.000Z',
+      },
+      {
+        id: 2,
+        name: 'Ação',
+        name_key: 'ação',
+        description: 'Segunda',
+        created_at: '2026-01-03T00:00:00.000Z',
+        updated_at: '2026-01-03T00:00:00.000Z',
+      },
+    ]);
+  });
+
+  it('não reaproveita o id de uma conta excluída antes da migração', () => {
+    const path = tempDbPath();
+    createVersion1Database(path);
+
+    const account = createAccountsRepository(open(path).db).create({
+      name: 'Nova',
+      description: 'Depois da migração',
+    });
+
+    expect(account.id).toBe(4);
+  });
+});
+
+describe('unicidade com duas conexões no mesmo arquivo', () => {
+  it('o banco rejeita o nome repetido gravado por outro processo', () => {
+    const path = tempDbPath();
+    const first = createAccountsRepository(open(path).db);
+    const second = createAccountsRepository(open(path).db);
+
+    first.create({ name: 'Ação', description: 'Primeiro processo' });
+
+    expect(() => second.create({ name: 'AÇÃO', description: 'Segundo processo' })).toThrow(
+      NameTakenError,
+    );
   });
 });

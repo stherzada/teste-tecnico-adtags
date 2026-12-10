@@ -54,7 +54,10 @@ function migrate(db: Db): boolean {
   }
 
   db.transaction(() => {
-    for (const sql of migrations.slice(current)) db.exec(sql);
+    for (const migration of migrations.slice(current)) {
+      if (typeof migration === 'string') db.exec(migration);
+      else migration(db);
+    }
     if (current === 0) seed(db);
     db.pragma(`user_version = ${migrations.length}`);
   })();
