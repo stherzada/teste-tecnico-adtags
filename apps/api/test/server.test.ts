@@ -1,5 +1,6 @@
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
+import { readFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import type { AddressInfo } from 'node:net';
 import { join } from 'node:path';
@@ -7,8 +8,8 @@ import { describe, expect, it } from 'vitest';
 
 const apiRoot = join(import.meta.dirname, '..');
 
-function runServer(env: Record<string, string>) {
-  const child = spawn(process.execPath, ['--import', 'tsx', 'src/server.ts'], {
+function runServer(env: Record<string, string>, args = ['--import', 'tsx', 'src/server.ts']) {
+  const child = spawn(process.execPath, args, {
     cwd: apiRoot,
     env: { ...process.env, ...env },
   });
@@ -43,6 +44,23 @@ describe('inicialização do servidor', () => {
       expect(output()).not.toContain('API ouvindo');
     } finally {
       blocker.close();
+    }
+  });
+
+  it('sobe com o script "dev" do package.json', async () => {
+    const pkg = JSON.parse(readFileSync(join(apiRoot, 'package.json'), 'utf8'));
+    const [bin, ...args] = pkg.scripts.dev.split(' ');
+    expect(bin).toBe('node');
+
+    const port = String(40_000 + Math.floor(Math.random() * 10_000));
+    const { child, output } = runServer({ PORT: port }, args);
+
+    try {
+      await expect
+        .poll(() => output(), { timeout: 10_000, interval: 100 })
+        .toContain(`API ouvindo em http://localhost:${port}`);
+    } finally {
+      child.kill();
     }
   });
 
