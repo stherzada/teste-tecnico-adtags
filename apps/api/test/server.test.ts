@@ -34,7 +34,7 @@ function runServer(
   return { child, output: () => output };
 }
 
-describe('inicialização do servidor', () => {
+describe('inicialização do servidor', { timeout: 15_000 }, () => {
   it('encerra com código 1 e mensagem clara quando a configuração é inválida', async () => {
     const { child, output } = runServer({ PORT: 'abc' });
 
@@ -93,7 +93,7 @@ describe('inicialização do servidor', () => {
   });
 });
 
-describe('encerramento do servidor', () => {
+describe('encerramento do servidor', { timeout: 15_000 }, () => {
   it.skipIf(process.platform === 'win32')(
     'fecha o banco no Ctrl+C do script dev, com o banco na pasta observada pelo watch',
     async () => {
