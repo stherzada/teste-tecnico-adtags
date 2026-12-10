@@ -1,4 +1,5 @@
 import type { Db } from './database.js';
+import { nameKey } from './name-key.js';
 
 export const SEED_ACCOUNTS = [
   { name: 'Time UX', description: 'Descrição da conta.' },
@@ -8,8 +9,6 @@ export const SEED_ACCOUNTS = [
 ] as const;
 
 export function seed(db: Db) {
-  const insert = db.prepare(
-    'INSERT INTO accounts (name, description) VALUES (@name, @description)',
-  );
-  for (const account of SEED_ACCOUNTS) insert.run(account);
+  const insert = db.prepare('INSERT INTO accounts (name, name_key, description) VALUES (?, ?, ?)');
+  for (const { name, description } of SEED_ACCOUNTS) insert.run(name, nameKey(name), description);
 }
