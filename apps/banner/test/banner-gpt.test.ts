@@ -6,7 +6,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const GPT_URL = 'https://securepubads.g.doubleclick.net/tag/js/gpt.js';
 const SLOT_ID = 'banner-gpt-qa1-slot';
 const REFRESH_INTERVAL_MS = 30000;
-const BANNER_SOURCE = readFileSync(resolve(import.meta.dirname, '../src/banner-gpt.js'), 'utf8');
+const BANNER_FILE = process.env.BANNER_FILE ?? 'src/banner-gpt.js';
+const BANNER_SOURCE = readFileSync(resolve(import.meta.dirname, '..', BANNER_FILE), 'utf8');
 
 type Command = () => void;
 
