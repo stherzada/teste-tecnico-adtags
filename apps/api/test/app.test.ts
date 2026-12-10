@@ -2,8 +2,9 @@ import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 
 import { createApp } from '../src/app.js';
+import { openDatabase } from '../src/db/database.js';
 
-const app = createApp();
+const app = createApp({ db: openDatabase(':memory:').db });
 
 describe('API', () => {
   it('GET /api/health responde que está no ar', async () => {

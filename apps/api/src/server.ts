@@ -6,7 +6,7 @@ import { createShutdown } from './shutdown.js';
 function start() {
   const env = loadEnv();
   const { db, created } = openDatabase(env.DATABASE_PATH);
-  const app = createApp();
+  const app = createApp({ db });
 
   const server = app.listen(env.PORT, (error) => {
     if (error) {
