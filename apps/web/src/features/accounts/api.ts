@@ -1,7 +1,7 @@
 import type { Account, AccountInput } from '@adtags/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import { ApiError, request } from '../../api/http';
+import { ApiError, request } from '../../services/http';
 
 export const accountsQueryKey = ['accounts'] as const;
 

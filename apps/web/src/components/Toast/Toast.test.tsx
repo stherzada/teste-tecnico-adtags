@@ -1,7 +1,7 @@
 import { act, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { Toast, TOAST_DURATION_MS } from '../../components/Toast/Toast';
+import { Toast, TOAST_DURATION_MS } from './Toast';
 import { callToastify } from '../../utils/toastify';
 
 beforeEach(() => {

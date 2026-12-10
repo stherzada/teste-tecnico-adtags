@@ -12,7 +12,7 @@ import {
   type AccountFormValues,
   type AccountInput,
 } from '@adtags/shared';
-import { ApiError } from '../../api/http';
+import { ApiError } from '../../services/http';
 import { useDialog } from '../../hooks/useDialog';
 
 interface IAccountModalProps {

@@ -1,8 +1,8 @@
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 
-import { ApiError, CONNECTION_ERROR_MESSAGE, request } from '../../api/http';
-import { server } from '../msw/server';
+import { ApiError, CONNECTION_ERROR_MESSAGE, request } from './http';
+import { server } from '../test/msw/server';
 
 async function captureError(promise: Promise<unknown>) {
   try {

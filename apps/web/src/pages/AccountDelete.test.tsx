@@ -4,10 +4,10 @@ import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { AccountsPage } from '../../pages/AccountsPage';
-import { seedAccounts } from '../msw/handlers';
-import { server } from '../msw/server';
-import { renderWithProviders } from '../render';
+import { AccountsPage } from './AccountsPage';
+import { seedAccounts } from '../test/msw/handlers';
+import { server } from '../test/msw/server';
+import { renderWithProviders } from '../test/render';
 
 let accounts: Account[];
 let deleted: number[];

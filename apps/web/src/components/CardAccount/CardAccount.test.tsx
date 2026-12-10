@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 
-import CardAccount from '../../components/CardAccount/CardAccount';
+import CardAccount from './CardAccount';
 
 const account = { id: 7, name: 'AdOps', description: 'Descrição da conta.' };
 

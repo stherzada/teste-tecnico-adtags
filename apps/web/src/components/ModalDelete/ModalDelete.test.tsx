@@ -2,7 +2,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
-import ModalDelete from '../../components/ModalDelete/ModalDelete';
+import ModalDelete from './ModalDelete';
 
 function renderModal() {
   const handlers = { closeConfirmModal: vi.fn(), handleDelete: vi.fn() };

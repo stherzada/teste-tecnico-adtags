@@ -6,10 +6,10 @@ import { http, HttpResponse } from 'msw';
 import { StrictMode } from 'react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { AccountsPage } from '../../pages/AccountsPage';
-import { makeAccount, seedAccounts } from '../msw/handlers';
-import { server } from '../msw/server';
-import { renderWithProviders } from '../render';
+import { AccountsPage } from './AccountsPage';
+import { makeAccount, seedAccounts } from '../test/msw/handlers';
+import { server } from '../test/msw/server';
+import { renderWithProviders } from '../test/render';
 
 let accounts: Account[];
 let requests: { method: string; url: string; body: unknown }[];
