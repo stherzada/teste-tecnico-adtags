@@ -7,25 +7,41 @@
   align-items: center;
   justify-content: space-between;
 
+  a:focus-visible {
+    outline-color: var(--white);
+    outline-offset: -2px;
+  }
+
   .content {
     display: flex;
     align-items: center;
+    height: 100%;
 
     img {
       max-width: 155px;
-      max-height: 28px;
+      max-height: 30px;
+    }
+
+    nav,
+    ul {
+      height: 100%;
     }
 
     ul {
       list-style-type: none;
-      padding-left: 64px;
+      padding-left: 80px;
       display: flex;
       align-content: center;
       justify-content: center;
 
       li {
-        width: 107px;
+        display: flex;
+
         a {
+          position: relative;
+          display: flex;
+          align-items: center;
+          padding: 0 34px;
           font-weight: 400;
           font-size: 16px;
           color: var(--white);
@@ -33,6 +49,16 @@
 
           &:hover {
             filter: brightness(0.8);
+          }
+
+          &.active::after {
+            content: '';
+            position: absolute;
+            right: 0;
+            bottom: 0;
+            left: 0;
+            height: 5px;
+            background-color: var(--blue-300);
           }
         }
       }
@@ -46,11 +72,9 @@
     gap: 10px;
     cursor: pointer;
     svg {
-      path {
-        fill: var(--blue-300);
-      }
+      color: var(--blue-300);
     }
-    p {
+    span {
       color: var(--white);
       transition: filter 0.2s;
 
