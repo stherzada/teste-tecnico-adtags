@@ -86,7 +86,8 @@
           &::placeholder {
             font-size: 16px;
             font-weight: 400;
-            color: var(--grey-500);
+            color: var(--grey-350);
+            opacity: 1;
           }
 
           &[aria-invalid='true'] {
