@@ -61,29 +61,25 @@ Com `npm run dev` rodando:
 
 **Questão 1: página de Contas + backend**
 
-| Exigência                                                    | Como foi atendida                                                                                                                                                                             |
-| ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Layout das imagens 1 a 5                                     | [tela de Contas e menu do card](#detalhes-front-end), [modal de criar e editar](#detalhes-front-end) e [modal de exclusão](#detalhes-front-end), conferidos contra as imagens por screenshots |
-| Componentes de `components/`                                 | `Header`, `Footer`, `Button`, `CardAccount`, `CreateAccountModal`, `ModalDelete` e `Icons`, importados primeiro sem alteração ([componentes fornecidos](#componentes-fornecidos))             |
-| Imagens e ícones de `public/`                                | logo e ícones servidos de `apps/web/public/`, idênticos byte a byte aos enviados                                                                                                              |
-| Registrar alterações e criações de componentes, com o motivo | [alterações nos componentes](#detalhes-componentes-fornecidos), com o motivo e o PR de cada uma, e [componentes e módulos criados](#detalhes-componentes-fornecidos)                          |
-| Backend com listagem, criação, edição e exclusão             | API Express com `GET`, `POST`, `PUT` e `DELETE` em `/api/accounts` ([endpoints](#detalhes-api))                                                                                               |
-| Banco obrigatoriamente em SQLite                             | `better-sqlite3`, com migrations e as 4 contas das imagens na criação ([banco de dados](#detalhes-api))                                                                                       |
-| Repositório no GitHub, rodando localmente, sem deploy        | `npm install` e `npm run dev` ([como rodar](#como-rodar)); o CI repete a instalação limpa em Ubuntu e Windows                                                                                 |
+- [x] Página em React reproduzindo o layout das imagens 1 a 5: listagem de contas, menu do card, modal de criação, modal de exclusão e modal de edição
+- [x] Uso dos componentes da pasta `components/`
+- [x] Uso das imagens e ícones da pasta `public/`
+- [x] Alterações e criações de componentes registradas no README, com o motivo de cada uma
+- [x] Backend para listagem, criação, edição e exclusão de contas
+- [x] Banco de dados em SQLite
+- [x] Projeto no GitHub, com instruções para instalar e rodar localmente, sem deploy
 
-**Questão 2: banner GPT** (detalhes em [Banner GPT](#questão-2-banner-gpt))
+**Questão 2: banner GPT**
 
-| Exigência                                                                   | Como foi atendida                                                                                                                       |
-| --------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| Um único arquivo `.js`, que desenha o banner ao ser colado em qualquer HTML | `apps/banner/src/banner-gpt.js`, sem dependências; funciona no `<head>` ou no `<body>`                                                  |
-| Carregar a GPT de `https://securepubads.g.doubleclick.net/tag/js/gpt.js`    | o script injeta o `gpt.js` com `async` e usa a fila `googletag.cmd`                                                                     |
-| Criar o contêiner e aplicar o CSS flutuante                                 | cria um `<aside>` com o div do slot e uma tag `<style>`                                                                                 |
-| AdUnit `/8804/teste/qa1`                                                    | `defineSlot('/8804/teste/qa1', [[728, 90], [300, 250]], ...)`                                                                           |
-| Desktop: 728x90, fixo, `bottom: 0`                                          | `position: fixed; bottom: 0`, centralizado como na ilustração                                                                           |
-| Mobile: 300x250, fixo, `right: 20px; bottom: 20px`                          | `position: fixed; right: 20px; bottom: 20px`                                                                                            |
-| SizeMapping alternando os formatos                                          | `addSize([768, 0], [728, 90])` e `addSize([0, 0], [300, 250])`                                                                          |
-| Refresh obrigatório a cada 30s com `googletag.pubads().refresh(...)`        | `setInterval` de 30000ms com `refresh([slot])` dentro de `googletag.cmd.push`; conferido com a GPT real: pedidos a cada 30s             |
-| Sem `location.reload` e sem destruir ou recriar a tag para atualizar        | o refresh não recarrega a página, não chama `clear()` e não recria o slot; um teste garante um único `defineSlot` após vários refreshes |
+- [x] Todo o código em um único arquivo `.js`, que desenha o banner ao ser colado em qualquer página HTML
+- [x] Carregamento dinâmico da GPT a partir de `https://securepubads.g.doubleclick.net/tag/js/gpt.js`
+- [x] Criação do contêiner HTML e aplicação do CSS de posicionamento flutuante
+- [x] AdUnit `/8804/teste/qa1`
+- [x] Desktop: 728x90, fixo e flutuante, colado na parte inferior com `bottom: 0`
+- [x] Mobile: 300x250, fixo e flutuante no canto inferior direito, com `right: 20px` e `bottom: 20px`
+- [x] SizeMapping da GPT para alternar entre os formatos desktop e mobile
+- [x] Refresh automático a cada 30 segundos com `googletag.pubads().refresh(...)`
+- [x] Sem `location.reload` e sem destruir ou recriar a tag para atualizar o anúncio
 
 ## Estrutura do repositório
 
