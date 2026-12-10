@@ -226,7 +226,7 @@ Testes com **Vitest** em todo o monorepo: no front, **Testing Library** + **jsdo
 | `apps/api/test/app.test.ts`              | `/api/health`, ausência do `X-Powered-By`, 404 e JSON malformado no formato de erro padrão                                                                                                                                                                                                                                                                                                             |
 | `apps/api/test/accounts.test.ts`         | CRUD completo: listagem na ordem, criação (201, `Location`, espaços removidos, campos do cliente ignorados), 400 por campo, 409 sem diferenciar maiúsculas e com acentos, edição com data de alteração, 404 para ids inexistentes ou inválidos, exclusão (204), id não reaproveitado e nome liberado após excluir. Toda resposta de erro é conferida contra o `isApiErrorBody` do pacote compartilhado |
 | `apps/api/test/env.test.ts`              | conversão e validação do `.env`, mensagens com o valor recebido, todas as variáveis ausentes listadas de uma vez                                                                                                                                                                                                                                                                                       |
-| `apps/api/test/database.test.ts`         | migrations, seed na ordem do layout, reabertura sem duplicar, regras da tabela (nome único sem diferenciar maiúsculas, limites de tamanho) e `db:reset` com outra conexão aberta                                                                                                                                                                                                                       |
+| `apps/api/test/database.test.ts`         | migrations, seed na ordem do layout, reabertura sem duplicar, regras da tabela (nome único sem diferenciar maiúsculas, inclusive com acentos e em formas Unicode diferentes; limites de tamanho), **migration 2 sobre um banco da versão 1 com dados** (ids, datas e sequência de ids preservados), unicidade com duas conexões no mesmo arquivo e `db:reset` com outra conexão aberta                 |
 | `apps/api/test/shutdown.test.ts`         | encerramento: a requisição em andamento termina antes de o banco fechar; requisição travada não impede a saída                                                                                                                                                                                                                                                                                         |
 | `packages/shared/test/account.test.ts`   | schema da conta: obrigatórios (ausente, vazio, só espaços, tipo errado), limites contando acentos como um caractere, remoção de espaços e de campos desconhecidos                                                                                                                                                                                                                                      |
 | `packages/shared/test/api-error.test.ts` | conversão de erros do zod em `{ campo: mensagem }` e reconhecimento do formato de erro da API                                                                                                                                                                                                                                                                                                          |
@@ -259,25 +259,28 @@ O script `dev` é executado nos testes (`server.test.ts`), portanto roda no CI e
 
 O banco fica em `apps/api/data/accounts.db` (fora do git). Ele é criado na primeira vez que a API sobe, já com as 4 contas da imagem do layout (Time UX, AdOps, TechOps e Time Dev).
 
+Esquema atual (após as migrations):
+
 ```sql
 CREATE TABLE accounts (
   id          INTEGER PRIMARY KEY AUTOINCREMENT,
-  name        TEXT NOT NULL COLLATE NOCASE UNIQUE CHECK (length(name) BETWEEN 1 AND 50),
+  name        TEXT NOT NULL CHECK (length(name) BETWEEN 1 AND 50),
+  name_key    TEXT NOT NULL UNIQUE,
   description TEXT NOT NULL CHECK (length(description) BETWEEN 1 AND 40),
   created_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
   updated_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
 );
 ```
 
-| Decisão                                                          | Motivo                                                                                                                                                                                                                         |
-| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Regras também no banco (`UNIQUE`, `CHECK`)                       | a validação da API (schema do `packages/shared`, aplicado na TASK-11) dá as mensagens amigáveis; o banco garante a integridade mesmo se algo escapar dela                                                                      |
-| `COLLATE NOCASE` no nome                                         | "AdOps" e "adops" são o mesmo nome também no banco. Ele só compara sem diferenciar maiúsculas em letras sem acento (A–Z), por isso a API faz a comparação completa, com acentos, antes de gravar; o banco é a segunda barreira |
-| `AUTOINCREMENT`                                                  | um id excluído nunca é reaproveitado: uma conta nova não "herda" o id de uma excluída                                                                                                                                          |
-| Migrations versionadas com `PRAGMA user_version`                 | lista ordenada de SQL em `src/db/migrations.ts`, aplicada numa transação ao abrir o banco. Sem tabela de controle nem dependência extra; um banco mais novo que a API é recusado com mensagem clara                            |
-| Seed **só na criação do banco**                                  | se quem avalia excluir todas as contas e reiniciar a API, elas não voltam sozinhas. Para recomeçar: `npm run db:reset`                                                                                                         |
-| `db:reset` recria as tabelas **dentro do arquivo**, sem apagá-lo | funciona com a API rodando: apagar o arquivo falharia no Windows (arquivo em uso) e, no Linux, a API continuaria usando o arquivo antigo                                                                                       |
-| Modo WAL                                                         | leituras não bloqueiam escritas; é o modo recomendado pelo `better-sqlite3`                                                                                                                                                    |
+| Decisão                                                          | Motivo                                                                                                                                                                                                                                                                                                                                                                        |
+| ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Regras também no banco (`UNIQUE`, `CHECK`)                       | a validação da API (schema do `packages/shared`, aplicado na TASK-11) dá as mensagens amigáveis; o banco garante a integridade mesmo se algo escapar dela                                                                                                                                                                                                                     |
+| Nome único pela coluna `name_key`                                | guarda o nome normalizado (`normalize('NFC')` + `toLocaleLowerCase('pt-BR')`) com `UNIQUE`. Assim "AdOps" e "adops", ou "Ação" e "AÇÃO", são o mesmo nome, e quem garante isso é o **próprio banco**, de forma atômica: mesmo dois processos gravando ao mesmo tempo no arquivo não criam duplicatas. O `COLLATE NOCASE` do SQLite não serviria, porque só cobre A–Z          |
+| `AUTOINCREMENT`                                                  | um id excluído nunca é reaproveitado: uma conta nova não "herda" o id de uma excluída                                                                                                                                                                                                                                                                                         |
+| Migrations versionadas com `PRAGMA user_version`                 | lista ordenada em `src/db/migrations.ts`, aplicada numa transação ao abrir o banco. Cada item é SQL ou, quando precisa de lógica, uma função (a migration 2 recria a tabela para incluir a `name_key`, preenchendo-a e preservando ids, datas e a sequência de ids). Sem tabela de controle nem dependência extra; um banco mais novo que a API é recusado com mensagem clara |
+| Seed **só na criação do banco**                                  | se quem avalia excluir todas as contas e reiniciar a API, elas não voltam sozinhas. Para recomeçar: `npm run db:reset`                                                                                                                                                                                                                                                        |
+| `db:reset` recria as tabelas **dentro do arquivo**, sem apagá-lo | funciona com a API rodando: apagar o arquivo falharia no Windows (arquivo em uso) e, no Linux, a API continuaria usando o arquivo antigo                                                                                                                                                                                                                                      |
+| Modo WAL                                                         | leituras não bloqueiam escritas; é o modo recomendado pelo `better-sqlite3`                                                                                                                                                                                                                                                                                                   |
 
 #### Por que `better-sqlite3` 12 e não 13?
 
@@ -321,15 +324,15 @@ Uma conta na resposta:
 }
 ```
 
-| Decisão                                                             | Motivo                                                                                                                                                        |
-| ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Validação com o `accountInputSchema` do `packages/shared`           | é o mesmo schema do formulário: as regras e as mensagens não divergem entre front e API                                                                       |
-| `PUT` substitui nome e descrição juntos                             | é o que o modal de edição envia; não há edição parcial no layout                                                                                              |
-| Campos desconhecidos são ignorados                                  | o cliente não define `id` nem datas: quem cria é a API                                                                                                        |
-| `id` que não é inteiro positivo responde `404`                      | `/api/accounts/abc` não identifica nenhuma conta, assim como `/api/accounts/99`                                                                               |
-| Nome repetido comparado **com acentos**, sem diferenciar maiúsculas | a API compara com `toLocaleLowerCase('pt-BR')`, então "Ação" e "AÇÃO" são o mesmo nome. O `COLLATE NOCASE` do banco só cobre A–Z e fica como segunda barreira |
-| `409` devolve `fields.name`                                         | o front mostra o erro no próprio campo nome, como os erros de validação                                                                                       |
-| Sem paginação nem `GET /:id`                                        | o layout lista todas as contas numa tela, e editar usa os dados já carregados na lista                                                                        |
+| Decisão                                                             | Motivo                                                                                                                                                    |
+| ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Validação com o `accountInputSchema` do `packages/shared`           | é o mesmo schema do formulário: as regras e as mensagens não divergem entre front e API                                                                   |
+| `PUT` substitui nome e descrição juntos                             | é o que o modal de edição envia; não há edição parcial no layout                                                                                          |
+| Campos desconhecidos são ignorados                                  | o cliente não define `id` nem datas: quem cria é a API                                                                                                    |
+| `id` que não é inteiro positivo responde `404`                      | `/api/accounts/abc` não identifica nenhuma conta, assim como `/api/accounts/99`                                                                           |
+| Nome repetido comparado **com acentos**, sem diferenciar maiúsculas | garantido pela coluna `name_key` do banco (veja "Banco de dados"); a API traduz a violação do `UNIQUE` para `409`, sem consultar os nomes antes de gravar |
+| `409` devolve `fields.name`                                         | o front mostra o erro no próprio campo nome, como os erros de validação                                                                                   |
+| Sem paginação nem `GET /:id`                                        | o layout lista todas as contas numa tela, e editar usa os dados já carregados na lista                                                                    |
 
 Exemplo, pelo proxy do front (com `npm run dev` rodando):
 
@@ -456,17 +459,17 @@ O trabalho foi quebrado em pequenas tasks, cada uma entregue em um Pull Request 
 
 ## Histórico de entregas
 
-| Task    | Descrição                                                                                                                                                             |
-| ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| TASK-00 | Commit inicial: `.gitignore` e esqueleto do README                                                                                                                    |
-| TASK-01 | Monorepo com npm workspaces, Node 22 como versão mínima, `.editorconfig` e `.gitattributes`                                                                           |
-| TASK-02 | Front-end base: Vite 8 + React 18 + TypeScript strict, dependências dos componentes e política de scripts de instalação                                               |
-| TASK-03 | Importação dos componentes e assets fornecidos, sem alterações                                                                                                        |
-| TASK-04 | Padronização de código: ESLint, Prettier, commitlint e template de PR; Node 22.13 como piso                                                                           |
-| TASK-05 | Formatação dos componentes fornecidos com Prettier, com equivalência comprovada (AST e CSS compilado)                                                                 |
-| TASK-06 | Componentes fornecidos passando em lint e typecheck: imports diretos, tipos globais, acessibilidade e isolamento dos componentes não usados                           |
-| TASK-07 | CI no GitHub Actions (Ubuntu e Windows × Node 22.13 e 24), hooks de git, Vitest com os primeiros testes e proteção da `main`                                          |
-| TASK-08 | API Express com `.env` obrigatório validado (fail-fast), criação automática do `.env`, proxy do Vite e `npm run dev` subindo tudo                                     |
-| TASK-09 | SQLite com `better-sqlite3`: migrations versionadas, seed das 4 contas na criação, `npm run db:reset` e encerramento limpo do banco                                   |
-| TASK-10 | Pacote `packages/shared`: schema zod da conta, mensagens, tipos e formato de erro da API, consumidos do código-fonte em dev e do build em produção                    |
-| TASK-11 | Endpoints do CRUD de contas (`GET`, `POST`, `PUT`, `DELETE`), validados com o schema compartilhado, com nome único sem diferenciar maiúsculas (inclusive com acentos) |
+| Task    | Descrição                                                                                                                                                                                   |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| TASK-00 | Commit inicial: `.gitignore` e esqueleto do README                                                                                                                                          |
+| TASK-01 | Monorepo com npm workspaces, Node 22 como versão mínima, `.editorconfig` e `.gitattributes`                                                                                                 |
+| TASK-02 | Front-end base: Vite 8 + React 18 + TypeScript strict, dependências dos componentes e política de scripts de instalação                                                                     |
+| TASK-03 | Importação dos componentes e assets fornecidos, sem alterações                                                                                                                              |
+| TASK-04 | Padronização de código: ESLint, Prettier, commitlint e template de PR; Node 22.13 como piso                                                                                                 |
+| TASK-05 | Formatação dos componentes fornecidos com Prettier, com equivalência comprovada (AST e CSS compilado)                                                                                       |
+| TASK-06 | Componentes fornecidos passando em lint e typecheck: imports diretos, tipos globais, acessibilidade e isolamento dos componentes não usados                                                 |
+| TASK-07 | CI no GitHub Actions (Ubuntu e Windows × Node 22.13 e 24), hooks de git, Vitest com os primeiros testes e proteção da `main`                                                                |
+| TASK-08 | API Express com `.env` obrigatório validado (fail-fast), criação automática do `.env`, proxy do Vite e `npm run dev` subindo tudo                                                           |
+| TASK-09 | SQLite com `better-sqlite3`: migrations versionadas, seed das 4 contas na criação, `npm run db:reset` e encerramento limpo do banco                                                         |
+| TASK-10 | Pacote `packages/shared`: schema zod da conta, mensagens, tipos e formato de erro da API, consumidos do código-fonte em dev e do build em produção                                          |
+| TASK-11 | Endpoints do CRUD de contas (`GET`, `POST`, `PUT`, `DELETE`), validados com o schema compartilhado; nome único garantido pelo banco (coluna `name_key`, migration 2), inclusive com acentos |
