@@ -80,8 +80,17 @@
     });
   }
 
+  function start() {
+    injectStyles();
+    createContainer();
+    displayBanner();
+  }
+
   loadGpt();
-  injectStyles();
-  createContainer();
-  displayBanner();
+
+  if (document.body) {
+    start();
+  } else {
+    document.addEventListener('DOMContentLoaded', start, { once: true });
+  }
 })();

@@ -54,6 +54,7 @@ function runBanner(fake?: FakeGoogletag) {
 
 beforeEach(() => {
   vi.useFakeTimers();
+  if (!document.body) document.documentElement.appendChild(document.createElement('body'));
   document.head.innerHTML = '';
   document.body.innerHTML = '';
   delete window.googletag;
@@ -125,6 +126,25 @@ describe('contêiner e estilos', () => {
     expect(desktop).toMatch(/bottom: 0;/);
     expect(desktop).toMatch(/left: 50%;/);
     expect(desktop).toMatch(/transform: translateX\(-50%\);/);
+  });
+});
+
+describe('script colado no head', () => {
+  it('espera o body existir para criar o banner', () => {
+    const fake = createFakeGoogletag();
+    const body = document.body;
+    body.remove();
+
+    expect(() => runBanner(fake)).not.toThrow();
+    expect(document.head.querySelector(`script[src="${GPT_URL}"]`)).not.toBeNull();
+    fake.finishLoading();
+    expect(fake.googletag.display).not.toHaveBeenCalled();
+
+    document.documentElement.appendChild(body);
+    document.dispatchEvent(new Event('DOMContentLoaded'));
+
+    expect(body.querySelector('#banner-gpt-qa1')).not.toBeNull();
+    expect(fake.googletag.display).toHaveBeenCalledWith(SLOT_ID);
   });
 });
 
