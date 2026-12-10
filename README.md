@@ -13,6 +13,7 @@ Solução do teste técnico para a vaga de Desenvolvedor, composta por duas ques
 
 - [Como rodar](#como-rodar)
 - [Estrutura do repositório](#estrutura-do-repositório)
+- [Stack do front-end](#stack-do-front-end-appsweb)
 - [Processo de desenvolvimento](#processo-de-desenvolvimento)
 - [Histórico de entregas](#histórico-de-entregas)
 
@@ -22,12 +23,30 @@ Solução do teste técnico para a vaga de Desenvolvedor, composta por duas ques
 
 | Ferramenta | Versão | Observação |
 |---|---|---|
-| Node.js | **22 ou superior** | versão fixada em `.nvmrc` — com nvm, basta `nvm use` |
+| Node.js | **22.12 ou superior** | exigência do Vite 8 · versão fixada em `.nvmrc` |
 | npm | 10 ou superior | já vem com o Node 22 |
 
-O `.npmrc` ativa `engine-strict`: se a versão do Node for anterior à 22, o `npm install` para logo no início com uma mensagem clara, em vez de falhar depois com um erro obscuro.
+O `.npmrc` ativa `engine-strict`: se a versão do Node for anterior à 22.12, o `npm install` para logo no início com uma mensagem clara, em vez de falhar depois com um erro obscuro.
 
-_Os comandos de instalação e execução serão adicionados conforme os apps forem criados._
+### Instalação e execução
+
+Com **nvm**, use `nvm install` (e não `nvm use`): ele lê o `.nvmrc`, instala o Node 22.12 se ainda não estiver na máquina e já o ativa. O `nvm use` só alterna entre versões já instaladas e falharia nesse caso.
+
+```bash
+nvm install       # opcional, para quem usa nvm
+npm install
+npm run dev:web     # front-end em http://localhost:5173
+```
+
+_A API e o banner entram nas próximas tasks; o objetivo final é subir tudo com um único `npm run dev`._
+
+### Scripts disponíveis (raiz)
+
+| Script | O que faz |
+|---|---|
+| `npm run dev:web` | sobe o front-end com Vite em modo desenvolvimento |
+| `npm run build` | gera o build de produção de todos os workspaces |
+| `npm run typecheck` | checagem de tipos TypeScript (modo `strict`) em todos os workspaces |
 
 ## Estrutura do repositório
 
@@ -36,7 +55,7 @@ Monorepo com **npm workspaces**: um único `npm install` na raiz instala as depe
 ```
 .
 ├── apps/
-│   ├── web/       → Questão 1: front-end React (em breve)
+│   ├── web/       → Questão 1: front-end React + Vite
 │   ├── api/       → Questão 1: API Express + SQLite (em breve)
 │   └── banner/    → Questão 2: script do banner GPT (em breve)
 └── packages/
@@ -49,6 +68,26 @@ Monorepo com **npm workspaces**: um único `npm install` na raiz instala as depe
 
 - **`.editorconfig`**: indentação de 2 espaços, UTF-8 e quebra de linha final, em qualquer editor.
 - **`.gitattributes`**: força finais de linha `LF` no repositório. Sem isso, ao clonar no Windows os arquivos podem vir com `CRLF`, o que quebraria a checagem de formatação no CI (que roda também em Windows).
+
+## Stack do front-end (`apps/web`)
+
+| Tecnologia | Versão | Por quê |
+|---|---|---|
+| React | 18 | os componentes fornecidos foram escritos para o React 18 (ex.: `JSX.Element` global, removido dos tipos do React 19); usar a 18 evita alterar componentes sem ganho funcional |
+| Vite | 8 | os componentes importam assets por caminho absoluto (`/logo-adTags.png`), convenção do Vite |
+| TypeScript | 5.9, `strict` | a versão 7 (reescrita nativa) ainda não é suportada pelo `typescript-eslint`, usado na padronização de código |
+| react-router-dom | 7 | usado pelos componentes (`Link`). A v6 tem vulnerabilidades conhecidas (open redirect e ReDoS) corrigidas só na v7, que mantém a mesma API e suporta React 18, então os componentes não mudam |
+| @tanstack/react-query | 5 | exigido pela tipagem do `CreateAccountModal` (`UseMutationResult`) |
+| react-hook-form | 7 | usado pelo `CreateAccountModal` |
+| sass | 1 | os componentes usam CSS Modules em `.module.scss` |
+
+### Política de scripts de instalação
+
+O npm 11 bloqueia por padrão scripts de instalação de dependências (proteção contra ataques na cadeia de suprimentos). A lista do que é permitido fica explícita em `allowScripts`, no `package.json` raiz:
+
+| Pacote | Decisão | Motivo |
+|---|---|---|
+| `@parcel/watcher` | negado | dependência opcional do `sass`, usada apenas em modo *watch* da CLI; o Vite não depende dela e há binários pré-compilados |
 
 ## Processo de desenvolvimento
 
@@ -66,3 +105,4 @@ O trabalho foi quebrado em pequenas tasks, cada uma entregue em um Pull Request 
 |---|---|
 | TASK-00 | Commit inicial: `.gitignore` e esqueleto do README |
 | TASK-01 | Monorepo com npm workspaces, Node 22 como versão mínima, `.editorconfig` e `.gitattributes` |
+| TASK-02 | Front-end base: Vite 8 + React 18 + TypeScript strict, dependências dos componentes e política de scripts de instalação |
