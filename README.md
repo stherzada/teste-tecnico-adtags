@@ -133,21 +133,24 @@ Instalados automaticamente pelo `npm install` (script `prepare`):
 
 Workflow em `.github/workflows/ci.yml`, executado em todo Pull Request e em todo push na `main`:
 
-| Job                | O que verifica                                                                                                                |
-| ------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
-| **Qualidade**      | formatação, lint, typecheck, padrão de **todos os commits do PR** e do **título do PR** (que vira a mensagem do merge commit) |
-| **Testes e build** | `npm ci`, testes e build em uma matriz de **4 combinações**: Ubuntu e Windows × Node 22.13.0 (o piso declarado) e Node 24     |
-| **CI ok**          | agrega os resultados; é o único check exigido pela proteção da `main`                                                         |
+| Job                                                 | O que verifica                                                                                                            |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| **Qualidade**                                       | formatação, lint, typecheck e padrão de **todos os commits do PR**                                                        |
+| **Testes e build**                                  | `npm ci`, testes e build em uma matriz de **4 combinações**: Ubuntu e Windows × Node 22.13.0 (o piso declarado) e Node 24 |
+| **CI ok**                                           | agrega os resultados; é o único check exigido pela proteção da `main`                                                     |
+| **Título do PR** (workflow próprio, `pr-title.yml`) | o título segue o padrão de commits, já que vira a mensagem do merge commit                                                |
 
 **Por que Windows?** Quem avalia pode rodar o projeto no Windows. A matriz já se pagou na primeira execução: os testes passavam no Linux e **falhavam no Windows** (veja [Testes](#testes)).
 
 **Por que testar no Node 22.13.0 exato?** É o piso declarado em `engines`. Se alguma dependência nova exigir uma versão maior, o `npm ci` com `engine-strict` falha no CI, e não na máquina de quem avalia.
 
+**Por que o título tem um workflow separado?** Para revalidar o título quando ele é editado, é preciso escutar o evento `edited`, que o GitHub dispara também quando só a **descrição** muda. No CI principal, isso rodaria a matriz inteira a cada ajuste de texto e cancelaria execuções em andamento. Separado, é uma checagem de segundos.
+
 **Por que um job agregador ("CI ok")?** Com matriz, cada combinação vira um check separado. Exigir todos na proteção da branch obrigaria a reconfigurá-la a cada mudança na matriz; exigir só o agregador mantém a regra estável.
 
 ### Proteção da `main`
 
-- merge só com o check **CI ok** verde;
+- merge só com os checks **CI ok** e **Título do PR** verdes;
 - sem push direto: toda mudança entra por Pull Request;
 - vale também para administradores.
 
