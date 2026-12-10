@@ -12,12 +12,11 @@
     background: unset;
 
     &:disabled {
-        svg {
-          path {
-            fill: var(--grey-200);
-          }
+      svg {
+        path {
+          fill: var(--grey-200);
         }
-      
+      }
     }
 
     svg {
@@ -25,8 +24,6 @@
         fill: var(--blue-400);
       }
     }
-
-
   }
 
   .page-numbers {
@@ -46,14 +43,10 @@
       cursor: pointer;
 
       &.active {
-          border: 1px solid var(--blue-500);
-          color: var(--blue-500);
-          border-radius: var(--border-radius-sm);
-        
+        border: 1px solid var(--blue-500);
+        color: var(--blue-500);
+        border-radius: var(--border-radius-sm);
       }
     }
   }
-
-
 }
-  
