@@ -27,6 +27,7 @@ describe('CardAccount', () => {
 
     expect(screen.getByText('AdOps')).toBeInTheDocument();
     expect(screen.getByText('Descrição da conta.')).toBeInTheDocument();
+    expect(screen.getByAltText('Ícone do card')).toHaveAttribute('src', '/ic-card.png');
     expect(screen.getByRole('link', { name: /acessar/i })).toHaveAttribute(
       'href',
       '/contas/AdOps/7',
