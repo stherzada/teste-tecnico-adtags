@@ -1,17 +1,24 @@
-import type { z } from 'zod';
+import { z } from 'zod';
 
-export type ApiErrorCode =
-  'VALIDATION_ERROR' | 'NAME_TAKEN' | 'NOT_FOUND' | 'INVALID_JSON' | 'INTERNAL_ERROR';
+export const API_ERROR_CODES = [
+  'VALIDATION_ERROR',
+  'NAME_TAKEN',
+  'NOT_FOUND',
+  'INVALID_JSON',
+  'INTERNAL_ERROR',
+] as const;
 
-export type FieldErrors = Partial<Record<string, string>>;
+export const apiErrorBodySchema = z.object({
+  error: z.object({
+    code: z.enum(API_ERROR_CODES),
+    message: z.string(),
+    fields: z.record(z.string(), z.string()).optional(),
+  }),
+});
 
-export interface ApiErrorBody {
-  error: {
-    code: ApiErrorCode;
-    message: string;
-    fields?: FieldErrors;
-  };
-}
+export type ApiErrorBody = z.infer<typeof apiErrorBodySchema>;
+export type ApiErrorCode = ApiErrorBody['error']['code'];
+export type FieldErrors = Record<string, string>;
 
 export function toFieldErrors(error: z.ZodError): FieldErrors {
   const fields: FieldErrors = {};
@@ -23,14 +30,5 @@ export function toFieldErrors(error: z.ZodError): FieldErrors {
 }
 
 export function isApiErrorBody(value: unknown): value is ApiErrorBody {
-  if (typeof value !== 'object' || value === null || !('error' in value)) return false;
-  const { error } = value;
-  return (
-    typeof error === 'object' &&
-    error !== null &&
-    'code' in error &&
-    typeof error.code === 'string' &&
-    'message' in error &&
-    typeof error.message === 'string'
-  );
+  return apiErrorBodySchema.safeParse(value).success;
 }

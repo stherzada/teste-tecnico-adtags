@@ -31,6 +31,18 @@ describe('isApiErrorBody', () => {
     );
   });
 
+  it('reconhece um erro de validação com os campos', () => {
+    expect(
+      isApiErrorBody({
+        error: {
+          code: 'VALIDATION_ERROR',
+          message: 'Dados inválidos.',
+          fields: { name: 'Informe o nome da conta.' },
+        },
+      }),
+    ).toBe(true);
+  });
+
   it.each([
     null,
     'erro',
@@ -38,6 +50,10 @@ describe('isApiErrorBody', () => {
     { error: null },
     { error: { code: 'X' } },
     { error: { message: 'x' } },
+    { error: { code: 'TEAPOT', message: 'código desconhecido' } },
+    { error: { code: 'NOT_FOUND', message: 'x', fields: 'name' } },
+    { error: { code: 'NOT_FOUND', message: 'x', fields: ['name'] } },
+    { error: { code: 'VALIDATION_ERROR', message: 'x', fields: { name: 42 } } },
   ])('rejeita %j', (value) => {
     expect(isApiErrorBody(value)).toBe(false);
   });
