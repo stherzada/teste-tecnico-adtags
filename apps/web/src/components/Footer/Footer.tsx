@@ -5,7 +5,9 @@ import styles from './styles.module.scss';
 const Footer: React.FC = () => {
   return (
     <footer className={styles.container}>
-      <p>© 1996-2027 UOL - O melhor conteúdo - Todos os direitos reservados.</p>
+      <p>
+        © 1996-{new Date().getFullYear()} UOL - O melhor conteúdo - Todos os direitos reservados.
+      </p>
     </footer>
   );
 };
