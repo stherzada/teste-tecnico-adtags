@@ -1,5 +1,5 @@
-import React from "react";
-import styles from "./styles.module.scss";
+import React from 'react';
+import styles from './styles.module.scss';
 
 interface IToggleSwitch {
   checked: boolean;
@@ -11,33 +11,23 @@ interface IToggleSwitch {
 const ToggleSwitch: React.FC<IToggleSwitch> = ({
   checked,
   onChange,
-  onLabel = "Ligado",
-  offLabel = "Desligado",
+  onLabel = 'Ligado',
+  offLabel = 'Desligado',
 }) => {
   return (
     <div className={styles.toggleContainer}>
       <button
         type="button"
         className={styles.buttonSwitch}
-        style={
-          checked
-            ? { backgroundColor: "#3BB861" }
-            : { backgroundColor: "#C1CAD3" }
-        }
+        style={checked ? { backgroundColor: '#3BB861' } : { backgroundColor: '#C1CAD3' }}
         onClick={onChange}
       >
         <div
-          style={
-            checked
-              ? { transform: "translateX(130%)" }
-              : { transform: "translateX(0px)" }
-          }
+          style={checked ? { transform: 'translateX(130%)' } : { transform: 'translateX(0px)' }}
           className={styles.rounded}
         ></div>
       </button>
-      <span className={styles.toggleText}>
-        {checked ? onLabel : offLabel}
-      </span>
+      <span className={styles.toggleText}>{checked ? onLabel : offLabel}</span>
     </div>
   );
 };

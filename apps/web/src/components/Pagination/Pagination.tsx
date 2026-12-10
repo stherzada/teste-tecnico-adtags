@@ -8,11 +8,7 @@ interface PaginationProps {
   onPageChange: (page: number) => void;
 }
 
-const Pagination: React.FC<PaginationProps> = ({
-  currentPage,
-  totalPages,
-  onPageChange,
-}) => {
+const Pagination: React.FC<PaginationProps> = ({ currentPage, totalPages, onPageChange }) => {
   const pageNumbers = Array.from({ length: totalPages }, (_, i) => i + 1);
 
   const handlePageChange = (page: number) => {
@@ -22,10 +18,10 @@ const Pagination: React.FC<PaginationProps> = ({
   };
 
   const goToBackPage = () => {
-    if(currentPage > 1) {
-      onPageChange(currentPage - 1)
+    if (currentPage > 1) {
+      onPageChange(currentPage - 1);
     }
-  }
+  };
 
   const goToNextPage = () => {
     if (currentPage < totalPages) {
@@ -48,9 +44,10 @@ const Pagination: React.FC<PaginationProps> = ({
       <div className={styles['page-numbers']}>
         {pageNumbers.map((page) => (
           <span
-          key={page}
-          onClick={() => handlePageChange(page)}
-          className={currentPage === page ? styles.active : ''}>
+            key={page}
+            onClick={() => handlePageChange(page)}
+            className={currentPage === page ? styles.active : ''}
+          >
             {page}
           </span>
         ))}
@@ -59,10 +56,8 @@ const Pagination: React.FC<PaginationProps> = ({
         {Icons['IcArrowFoward']}
       </button>
       <button onClick={goToLastPage} disabled={currentPage === totalPages}>
-      {Icons['IcArrowRight']}
+        {Icons['IcArrowRight']}
       </button>
-
-
     </div>
   );
 };

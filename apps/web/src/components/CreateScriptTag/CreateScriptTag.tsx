@@ -1,10 +1,10 @@
-import React from "react";
-import { useForm } from "react-hook-form";
-import styles from "./styles.module.scss";
-import { ToggleSwitch, Button } from "../index";
-import TagInput from "../TagInput/TagInput";
-import { useAppContext } from "../../hooks/useGlobal";
-import { callToastify } from "../../utils/toastify";
+import React from 'react';
+import { useForm } from 'react-hook-form';
+import styles from './styles.module.scss';
+import { ToggleSwitch, Button } from '../index';
+import TagInput from '../TagInput/TagInput';
+import { useAppContext } from '../../hooks/useGlobal';
+import { callToastify } from '../../utils/toastify';
 
 interface ICreateScriptTag {
   closeModal?: () => void;
@@ -12,25 +12,22 @@ interface ICreateScriptTag {
 }
 
 function toJsonTagString(val: string[] | string | undefined): string {
-  if (!val) return "[]";
-  if (typeof val === "string") {
+  if (!val) return '[]';
+  if (typeof val === 'string') {
     try {
       const parsed = JSON.parse(val);
-      return Array.isArray(parsed) ? JSON.stringify(parsed) : "[]";
+      return Array.isArray(parsed) ? JSON.stringify(parsed) : '[]';
     } catch {
-      return "[]";
+      return '[]';
     }
   }
   if (Array.isArray(val)) {
     return JSON.stringify(val);
   }
-  return "[]";
+  return '[]';
 }
 
-const CreateScriptTag: React.FC<ICreateScriptTag> = ({
-  closeModal,
-  script,
-}) => {
+const CreateScriptTag: React.FC<ICreateScriptTag> = ({ closeModal, script }) => {
   const {
     register,
     watch,
@@ -39,27 +36,27 @@ const CreateScriptTag: React.FC<ICreateScriptTag> = ({
     formState: { errors },
   } = useForm<IScripts>({
     defaultValues: {
-      category: "Teste",
+      category: 'Teste',
       isActive: false,
-      nameTag: "",
-      content: "",
-      script: "",
-      hook: "afterInit",
-      urlFree: "[]",
-      urlBlock: "[]",
+      nameTag: '',
+      content: '',
+      script: '',
+      hook: 'afterInit',
+      urlFree: '[]',
+      urlBlock: '[]',
     },
   });
 
   React.useEffect(() => {
     if (script) {
-      setValue("nameTag", script.nameTag);
-      setValue("category", script.category);
-      setValue("script", script.script);
-      setValue("isActive", script.isActive);
-      setValue("content", script.content || "");
-      setValue("hook", script.hook || "afterInit");
-      setValue("urlFree", toJsonTagString(script.urlFree));
-      setValue("urlBlock", toJsonTagString(script.urlBlock));
+      setValue('nameTag', script.nameTag);
+      setValue('category', script.category);
+      setValue('script', script.script);
+      setValue('isActive', script.isActive);
+      setValue('content', script.content || '');
+      setValue('hook', script.hook || 'afterInit');
+      setValue('urlFree', toJsonTagString(script.urlFree));
+      setValue('urlBlock', toJsonTagString(script.urlBlock));
     }
   }, [script, setValue]);
 
@@ -68,18 +65,18 @@ const CreateScriptTag: React.FC<ICreateScriptTag> = ({
   const onSubmit = handleSubmit((data) => {
     if (!data.nameTag && !data.script) {
       callToastify({
-        message: "Preencha o nome da Tag e insira o código Javascript!",
-        status: "error",
+        message: 'Preencha o nome da Tag e insira o código Javascript!',
+        status: 'error',
       });
     } else if (!data.nameTag) {
       callToastify({
-        message: "Preencha o nome da Tag!",
-        status: "error",
+        message: 'Preencha o nome da Tag!',
+        status: 'error',
       });
     } else if (!data.script) {
       callToastify({
-        message: "Insira o código Javascript!",
-        status: "error",
+        message: 'Insira o código Javascript!',
+        status: 'error',
       });
     }
 
@@ -88,7 +85,7 @@ const CreateScriptTag: React.FC<ICreateScriptTag> = ({
       const normalizedData: IScripts = {
         ...data,
         content: data.script,
-        hook: data.hook || "afterInit",
+        hook: data.hook || 'afterInit',
         urlFree: toJsonTagString(data.urlFree),
         urlBlock: toJsonTagString(data.urlBlock),
       };
@@ -97,12 +94,12 @@ const CreateScriptTag: React.FC<ICreateScriptTag> = ({
         setRepositoryState((prev) => ({
           ...prev,
           tagsScripts: prev.tagsScripts.map((item) =>
-            item.nameTag === script.nameTag ? { ...item, ...normalizedData } : item
+            item.nameTag === script.nameTag ? { ...item, ...normalizedData } : item,
           ),
         }));
         callToastify({
-          message: "Tag atualizada com sucesso!",
-          status: "success",
+          message: 'Tag atualizada com sucesso!',
+          status: 'success',
         });
       } else {
         setRepositoryState((prev) => ({
@@ -110,8 +107,8 @@ const CreateScriptTag: React.FC<ICreateScriptTag> = ({
           tagsScripts: [...prev.tagsScripts, normalizedData],
         }));
         callToastify({
-          message: "Tag criada com sucesso!",
-          status: "success",
+          message: 'Tag criada com sucesso!',
+          status: 'success',
         });
       }
 
@@ -124,28 +121,24 @@ const CreateScriptTag: React.FC<ICreateScriptTag> = ({
       <div onClick={closeModal} className={styles.modal_overlay}></div>
       <div className={styles.content}>
         <header>
-          <h1>{script ? "Editar Tag Script" : "Criar Tag Script"}</h1>
+          <h1>{script ? 'Editar Tag Script' : 'Criar Tag Script'}</h1>
           <div className={styles.action_buttons}>
             <Button
               type="submit"
               form="formCreateScript"
-              style={{ height: "35px", padding: "8px 13px", fontSize: "16px" }}
+              style={{ height: '35px', padding: '8px 13px', fontSize: '16px' }}
               mode="primary"
               text="Salvar Alterações"
             />
             <Button
               onClick={closeModal}
-              style={{ height: "35px", padding: "8px 13px", fontSize: "16px" }}
+              style={{ height: '35px', padding: '8px 13px', fontSize: '16px' }}
               mode="tertiary"
               text="Cancelar"
             />
           </div>
         </header>
-        <form
-          id="formCreateScript"
-          className={styles.form_create_script}
-          onSubmit={onSubmit}
-        >
+        <form id="formCreateScript" className={styles.form_create_script} onSubmit={onSubmit}>
           <p>Atributos principais</p>
           <div className={styles.main_attributes}>
             <div className={styles.main_inputs}>
@@ -153,18 +146,14 @@ const CreateScriptTag: React.FC<ICreateScriptTag> = ({
                 <label htmlFor="name">Nome</label>
                 <div className={styles.name}>
                   <input
-                    {...register("nameTag")}
+                    {...register('nameTag')}
                     id="name"
                     placeholder="Ex.: UOL Esportes"
                     type="text"
                   />
-                  <span>
-                    Escolha um nome curto, único e fácil de ser lembrado.
-                  </span>
+                  <span>Escolha um nome curto, único e fácil de ser lembrado.</span>
                   {errors.nameTag && (
-                    <span className={styles.error_message}>
-                      {errors.nameTag.message}
-                    </span>
+                    <span className={styles.error_message}>{errors.nameTag.message}</span>
                   )}
                 </div>
               </div>
@@ -176,7 +165,7 @@ const CreateScriptTag: React.FC<ICreateScriptTag> = ({
                 <div className={styles.radio_group}>
                   <div className={styles.category_input}>
                     <input
-                      {...register("category")}
+                      {...register('category')}
                       type="radio"
                       id="teste"
                       value="Teste"
@@ -186,12 +175,7 @@ const CreateScriptTag: React.FC<ICreateScriptTag> = ({
                   </div>
 
                   <div className={styles.category_input}>
-                    <input
-                      {...register("category")}
-                      type="radio"
-                      id="producao"
-                      value="Produção"
-                    />
+                    <input {...register('category')} type="radio" id="producao" value="Produção" />
                     <span>Produção</span>
                   </div>
                 </div>
@@ -202,8 +186,8 @@ const CreateScriptTag: React.FC<ICreateScriptTag> = ({
               <div className={styles.input_container}>
                 <label>Status</label>
                 <ToggleSwitch
-                  checked={watch("isActive")}
-                  onChange={() => setValue("isActive", !watch("isActive"))}
+                  checked={watch('isActive')}
+                  onChange={() => setValue('isActive', !watch('isActive'))}
                   onLabel="Ativado"
                   offLabel="Desativado"
                 />
@@ -216,10 +200,12 @@ const CreateScriptTag: React.FC<ICreateScriptTag> = ({
             <div className={styles.rules_input}>
               <div className={styles.input_container}>
                 <label htmlFor="hook">Gatilho (Hook)</label>
-                <select id="hook" {...register("hook")}>
+                <select id="hook" {...register('hook')}>
                   <option value="afterInit">Após Inicialização (Padrão)</option>
                   <option value="beforeInit">Antes de Inicializar (beforeInit)</option>
-                  <option value="beforeDefineSlots">Antes de Definir Slots (beforeDefineSlots)</option>
+                  <option value="beforeDefineSlots">
+                    Antes de Definir Slots (beforeDefineSlots)
+                  </option>
                   <option value="afterSlotRender">Após Renderizar Slot (afterSlotRender)</option>
                 </select>
               </div>
@@ -229,8 +215,8 @@ const CreateScriptTag: React.FC<ICreateScriptTag> = ({
               <div className={styles.input_container}>
                 <label>URLs Permitidas (urlFree)</label>
                 <TagInput
-                  initialTags={toJsonTagString(watch("urlFree"))}
-                  onTagsChange={(tags) => setValue("urlFree", JSON.stringify(tags))}
+                  initialTags={toJsonTagString(watch('urlFree'))}
+                  onTagsChange={(tags) => setValue('urlFree', JSON.stringify(tags))}
                 />
               </div>
 
@@ -239,8 +225,8 @@ const CreateScriptTag: React.FC<ICreateScriptTag> = ({
               <div className={styles.input_container}>
                 <label>URLs Bloqueadas (urlBlock)</label>
                 <TagInput
-                  initialTags={toJsonTagString(watch("urlBlock"))}
-                  onTagsChange={(tags) => setValue("urlBlock", JSON.stringify(tags))}
+                  initialTags={toJsonTagString(watch('urlBlock'))}
+                  onTagsChange={(tags) => setValue('urlBlock', JSON.stringify(tags))}
                 />
               </div>
             </div>
@@ -251,15 +237,20 @@ const CreateScriptTag: React.FC<ICreateScriptTag> = ({
             <div className={styles.input_container}>
               <label htmlFor="code">Código de Javascript</label>
               <div className={styles.code_editor_wrapper}>
-                <textarea {...register("script")} placeholder="Ex.: console.log(ctx.config);" id="code" />
+                <textarea
+                  {...register('script')}
+                  placeholder="Ex.: console.log(ctx.config);"
+                  id="code"
+                />
                 <span className={styles.code_hint}>
-                  O objeto <code>ctx</code> (<code>{"{ config, slots, isMobile, isTestEnv, googletag, pbjs, event }"}</code>) está disponível no escopo. Não é necessário incluir tags <code>&lt;script&gt;</code>.
+                  O objeto <code>ctx</code> (
+                  <code>{'{ config, slots, isMobile, isTestEnv, googletag, pbjs, event }'}</code>)
+                  está disponível no escopo. Não é necessário incluir tags{' '}
+                  <code>&lt;script&gt;</code>.
                 </span>
               </div>
               {errors.script && (
-                <span className={styles.error_message}>
-                  {errors.script.message}
-                </span>
+                <span className={styles.error_message}>{errors.script.message}</span>
               )}
             </div>
           </div>
@@ -267,13 +258,13 @@ const CreateScriptTag: React.FC<ICreateScriptTag> = ({
           <div className={styles.action_buttons}>
             <Button
               type="submit"
-              style={{ height: "35px", padding: "8px 13px", fontSize: "16px" }}
+              style={{ height: '35px', padding: '8px 13px', fontSize: '16px' }}
               mode="primary"
               text="Salvar Alterações"
             />
             <Button
               onClick={closeModal}
-              style={{ height: "35px", padding: "8px 13px", fontSize: "16px" }}
+              style={{ height: '35px', padding: '8px 13px', fontSize: '16px' }}
               mode="tertiary"
               text="Cancelar"
             />

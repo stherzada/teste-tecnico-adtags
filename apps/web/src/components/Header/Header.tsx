@@ -10,22 +10,21 @@ const Header: React.FC = () => {
     <header className={styles.container}>
       <div className={styles.content}>
         <Link to="/">
-        <img src={logo} alt="logomarca UOL adTags" />
+          <img src={logo} alt="logomarca UOL adTags" />
         </Link>
 
-
-      <ul>
-        <li><Link to="/">Home</Link></li>
-        {/* <li><Link to="/contas">Contas</Link></li>
+        <ul>
+          <li>
+            <Link to="/">Home</Link>
+          </li>
+          {/* <li><Link to="/contas">Contas</Link></li>
         <li><Link to="/templates">Templates</Link></li> */}
-      </ul>
+        </ul>
       </div>
 
-
       {/* <div className={styles.signOut}><LogoutRoundedIcon/> <p>Sair</p></div> */}
-
     </header>
   );
-}
+};
 
 export default Header;
