@@ -1,5 +1,5 @@
 import type { Account } from '@adtags/shared';
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 import { createPortal } from 'react-dom';
 
 import Button from '../components/Button/button';
@@ -81,7 +81,9 @@ export function AccountsPage() {
     onSaved: (account) => setAnnouncement(`Conta “${account.name}” atualizada.`),
   });
 
-  const closeDialog = useCallback(() => setDialog(null), []);
+  const closeDialog = (target: DialogState) => {
+    setDialog((current) => (current === target ? null : current));
+  };
 
   const openCreate = () => {
     setAnnouncement('');
@@ -151,7 +153,7 @@ export function AccountsPage() {
         createPortal(
           <AccountModal
             key={dialog.type === 'edit' ? `edit-${dialog.account.id}` : 'create'}
-            closeModal={closeDialog}
+            closeModal={() => closeDialog(dialog)}
             createAccount={createAccount}
             editAccount={editAccount}
             editedAccount={dialog.type === 'edit' ? dialog.account : null}

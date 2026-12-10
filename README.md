@@ -520,6 +520,8 @@ O `CreateAccountModal` fornecido atende "Adicionar conta" e "Editar" (imagens 3 
 
 Os valores vão sem espaços nas pontas (o schema faz o `trim`), e o Enter em qualquer campo envia o formulário.
 
+Se o modal for fechado durante o envio, a requisição continua: a lista é atualizada e o aviso é anunciado quando ela termina. Cada modal só consegue fechar a si mesmo, então uma resposta que chega tarde não fecha outro modal aberto nesse meio-tempo.
+
 **Acessibilidade (`hooks/useDialog.ts`):**
 
 - `role="dialog"`, `aria-modal="true"` e título como nome acessível (`aria-labelledby`);

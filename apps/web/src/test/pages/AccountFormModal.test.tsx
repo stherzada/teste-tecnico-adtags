@@ -196,6 +196,35 @@ describe('modal de conta', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });
 
+  it('não fecha um modal aberto depois quando um envio antigo termina', async () => {
+    let release: () => void = () => {};
+    server.use(
+      http.post('/api/accounts', async () => {
+        await new Promise<void>((resolve) => {
+          release = resolve;
+        });
+        return HttpResponse.json(makeAccount(5, 'Antiga'), { status: 201 });
+      }),
+    );
+    const { user } = await renderPage();
+    const first = await openCreate(user);
+    await user.type(within(first).getByRole('textbox', { name: 'Nome da conta' }), 'Antiga');
+    await user.type(within(first).getByRole('textbox', { name: 'Descrição da conta' }), 'Lenta.');
+    await user.click(within(first).getByRole('button', { name: 'Criar conta' }));
+    await within(first).findByRole('button', { name: 'Criando…' });
+
+    await user.keyboard('{Escape}');
+    const second = await openEdit(user, 'TechOps');
+
+    await act(async () => {
+      release();
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    });
+
+    expect(second).toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: 'Editar conta' })).toBe(second);
+  });
+
   it('mantém o modal aberto e aponta o campo quando o nome já existe', async () => {
     server.use(
       http.post('/api/accounts', () =>
