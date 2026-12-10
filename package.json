@@ -1,0 +1,14 @@
+{
+  "name": "teste-tecnico-adtags",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Teste técnico: página de Contas (React + Express + SQLite) e banner flutuante via GPT",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=22",
+    "npm": ">=10"
+  }
+}
