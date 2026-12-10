@@ -1,12 +1,5 @@
+import type { ApiErrorBody } from '@adtags/shared';
 import type { ErrorRequestHandler, RequestHandler } from 'express';
-
-export type ApiErrorBody = {
-  error: {
-    code: string;
-    message: string;
-    fields?: Record<string, string>;
-  };
-};
 
 export const notFound: RequestHandler = (req, res) => {
   const body: ApiErrorBody = {

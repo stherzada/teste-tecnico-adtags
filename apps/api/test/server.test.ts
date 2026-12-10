@@ -20,7 +20,7 @@ function scriptArgs(name: string) {
 
 function runServer(
   env: Record<string, string>,
-  args = ['--import', 'tsx', 'src/server.ts'],
+  args = ['--conditions=development', '--import', 'tsx', 'src/server.ts'],
   { detached = false } = {},
 ) {
   const child = spawn(process.execPath, args, {
