@@ -17,4 +17,23 @@ export const seedAccounts: Account[] = [
   makeAccount(4, 'Time Dev'),
 ];
 
-export const handlers = [http.get('/api/accounts', () => HttpResponse.json(seedAccounts))];
+export const FAKE_BANNER_SOURCE = `
+window.bannerRuns = (window.bannerRuns || 0) + 1;
+if (!window.bannerGptQa1) {
+  const run = window.bannerRuns;
+  window.bannerGptQa1 = {
+    run,
+    destroy() {
+      window.destroyedRuns = (window.destroyedRuns || []).concat(run);
+      delete window.bannerGptQa1;
+    },
+  };
+}
+`;
+
+export const handlers = [
+  http.get('/api/accounts', () => HttpResponse.json(seedAccounts)),
+  http.get('/banner-demo/banner-gpt.js', () =>
+    HttpResponse.text(FAKE_BANNER_SOURCE, { headers: { 'Content-Type': 'text/javascript' } }),
+  ),
+];

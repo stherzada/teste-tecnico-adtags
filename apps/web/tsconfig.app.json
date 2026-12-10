@@ -7,7 +7,7 @@
     "moduleResolution": "bundler",
     "customConditions": ["development"],
     "jsx": "react-jsx",
-    "types": ["vite/client", "@testing-library/jest-dom/vitest"],
+    "types": ["vite/client", "@testing-library/jest-dom/vitest", "google-publisher-tag"],
     "skipLibCheck": true,
     "isolatedModules": true,
     "moduleDetection": "force",

@@ -20,7 +20,14 @@ function createFakeGoogletag() {
     defineSizeMapping: vi.fn(() => slot),
     addService: vi.fn(() => slot),
   };
-  const pubads = { refresh: vi.fn() };
+  const listeners: Record<string, (event: unknown) => void> = {};
+  const pubads = {
+    refresh: vi.fn(),
+    addEventListener: vi.fn((name: string, listener: (event: unknown) => void) => {
+      listeners[name] = listener;
+    }),
+    removeEventListener: vi.fn(),
+  };
   const googletag = {
     cmd: [] as Command[] | { push: (...commands: Command[]) => void },
     sizeMapping: vi.fn(() => builder),
@@ -28,6 +35,7 @@ function createFakeGoogletag() {
     pubads: vi.fn(() => pubads),
     enableServices: vi.fn(),
     display: vi.fn(),
+    destroySlots: vi.fn(),
   };
 
   function finishLoading() {
@@ -36,7 +44,25 @@ function createFakeGoogletag() {
     queued.forEach((command) => command());
   }
 
-  return { googletag, builder, mapping, slot, pubads, finishLoading };
+  function renderEnded(event: { isEmpty: boolean; size?: number[]; slot?: unknown }) {
+    listeners.slotRenderEnded?.({ slot, ...event });
+  }
+
+  return { googletag, builder, mapping, slot, pubads, finishLoading, renderEnded };
+}
+
+let breakpointListener: ((event: { matches: boolean }) => void) | undefined;
+const matchMedia = vi.fn(() => ({
+  addEventListener: (_: string, listener: (event: { matches: boolean }) => void) => {
+    breakpointListener = listener;
+  },
+  removeEventListener: (_: string, listener: (event: { matches: boolean }) => void) => {
+    if (breakpointListener === listener) breakpointListener = undefined;
+  },
+}));
+
+function crossBreakpoint(matches: boolean) {
+  breakpointListener?.({ matches });
 }
 
 type FakeGoogletag = ReturnType<typeof createFakeGoogletag>;
@@ -44,6 +70,7 @@ type FakeGoogletag = ReturnType<typeof createFakeGoogletag>;
 declare global {
   interface Window {
     googletag?: unknown;
+    bannerGptQa1?: { destroy: () => void };
   }
 }
 
@@ -58,11 +85,17 @@ beforeEach(() => {
   document.head.innerHTML = '';
   document.body.innerHTML = '';
   delete window.googletag;
+  delete window.bannerGptQa1;
+  window.history.replaceState(null, '', '/');
+  breakpointListener = undefined;
+  matchMedia.mockClear();
+  window.matchMedia = matchMedia as unknown as typeof window.matchMedia;
 });
 
 afterEach(() => {
   vi.clearAllTimers();
   vi.useRealTimers();
+  vi.restoreAllMocks();
 });
 
 describe('carregamento da GPT', () => {
@@ -246,6 +279,178 @@ describe('refresh de 30 segundos', () => {
     expect(vi.getTimerCount()).toBe(0);
 
     fake.finishLoading();
+    expect(vi.getTimerCount()).toBe(1);
+  });
+});
+
+describe('sem anúncio (no-fill)', () => {
+  it('oculta o banner quando a GPT não entrega anúncio e mostra de novo no próximo', () => {
+    const fake = createFakeGoogletag();
+    runBanner(fake);
+    fake.finishLoading();
+    const container = document.getElementById('banner-gpt-qa1') as HTMLElement;
+
+    fake.renderEnded({ isEmpty: true });
+    expect(container.hidden).toBe(true);
+
+    fake.renderEnded({ isEmpty: false, size: [728, 90] });
+    expect(container.hidden).toBe(false);
+  });
+
+  it('ignora o resultado de outros slots da página', () => {
+    const fake = createFakeGoogletag();
+    runBanner(fake);
+    fake.finishLoading();
+
+    fake.renderEnded({ isEmpty: true, slot: { outro: 'slot' } });
+
+    expect((document.getElementById('banner-gpt-qa1') as HTMLElement).hidden).toBe(false);
+  });
+});
+
+describe('troca de breakpoint', () => {
+  it('observa a mesma largura do SizeMapping', () => {
+    const fake = createFakeGoogletag();
+    runBanner(fake);
+    fake.finishLoading();
+
+    expect(matchMedia).toHaveBeenCalledWith('(min-width: 768px)');
+  });
+
+  it('faz refresh na hora ao cruzar 768px e recomeça a contagem de 30s', () => {
+    const fake = createFakeGoogletag();
+    runBanner(fake);
+    fake.finishLoading();
+
+    vi.advanceTimersByTime(20000);
+    crossBreakpoint(false);
+    expect(fake.pubads.refresh).toHaveBeenCalledOnce();
+    expect(fake.pubads.refresh).toHaveBeenLastCalledWith([fake.slot]);
+
+    vi.advanceTimersByTime(REFRESH_INTERVAL_MS - 1);
+    expect(fake.pubads.refresh).toHaveBeenCalledOnce();
+
+    vi.advanceTimersByTime(1);
+    expect(fake.pubads.refresh).toHaveBeenCalledTimes(2);
+    expect(vi.getTimerCount()).toBe(1);
+  });
+});
+
+describe('script colado duas vezes', () => {
+  it('cria um único banner, com um único slot e um único timer', () => {
+    const fake = createFakeGoogletag();
+
+    runBanner(fake);
+    runBanner(fake);
+    fake.finishLoading();
+
+    expect(document.querySelectorAll(`script[src="${GPT_URL}"]`)).toHaveLength(1);
+    expect(document.querySelectorAll('#banner-gpt-qa1')).toHaveLength(1);
+    expect(document.querySelectorAll('#banner-gpt-qa1-style')).toHaveLength(1);
+    expect(fake.googletag.defineSlot).toHaveBeenCalledOnce();
+    expect(vi.getTimerCount()).toBe(1);
+  });
+});
+
+describe('modo debug', () => {
+  it('não escreve no console sem ?banner_debug=1', () => {
+    const info = vi.spyOn(console, 'info').mockImplementation(() => {});
+    const fake = createFakeGoogletag();
+
+    runBanner(fake);
+    fake.finishLoading();
+    vi.advanceTimersByTime(REFRESH_INTERVAL_MS);
+
+    expect(info).not.toHaveBeenCalled();
+  });
+
+  it('registra exibição, resultado e refresh com ?banner_debug=1', () => {
+    window.history.replaceState(null, '', '/?banner_debug=1');
+    const info = vi.spyOn(console, 'info').mockImplementation(() => {});
+    const fake = createFakeGoogletag();
+
+    runBanner(fake);
+    fake.finishLoading();
+    fake.renderEnded({ isEmpty: false, size: [728, 90] });
+    vi.advanceTimersByTime(REFRESH_INTERVAL_MS);
+
+    const messages = info.mock.calls.map((call) => call.join(' '));
+    expect(messages).toEqual([
+      '[banner-gpt] slot /8804/teste/qa1 exibido',
+      '[banner-gpt] anúncio exibido: 728x90',
+      '[banner-gpt] refresh (30s)',
+    ]);
+  });
+
+  it('registra a falha ao carregar o gpt.js, sem agendar refresh', () => {
+    window.history.replaceState(null, '', '/?banner_debug=1');
+    const info = vi.spyOn(console, 'info').mockImplementation(() => {});
+
+    runBanner();
+    document.head.querySelector(`script[src="${GPT_URL}"]`)?.dispatchEvent(new Event('error'));
+
+    expect(info).toHaveBeenCalledWith(
+      '[banner-gpt]',
+      'falha ao carregar o gpt.js: banner não exibido',
+    );
+    expect(vi.getTimerCount()).toBe(0);
+  });
+});
+
+describe('remoção (SPA)', () => {
+  it('expõe window.bannerGptQa1.destroy, que remove tudo o que o script criou', () => {
+    const fake = createFakeGoogletag();
+    runBanner(fake);
+    fake.finishLoading();
+
+    window.bannerGptQa1?.destroy();
+
+    expect(document.getElementById('banner-gpt-qa1')).toBeNull();
+    expect(document.getElementById('banner-gpt-qa1-style')).toBeNull();
+    expect(fake.googletag.destroySlots).toHaveBeenCalledWith([fake.slot]);
+    expect(fake.pubads.removeEventListener).toHaveBeenCalledWith(
+      'slotRenderEnded',
+      expect.any(Function),
+    );
+    expect(window.bannerGptQa1).toBeUndefined();
+  });
+
+  it('para o refresh e deixa de reagir ao breakpoint', () => {
+    const fake = createFakeGoogletag();
+    runBanner(fake);
+    fake.finishLoading();
+
+    window.bannerGptQa1?.destroy();
+    vi.advanceTimersByTime(REFRESH_INTERVAL_MS * 2);
+    crossBreakpoint(false);
+
+    expect(vi.getTimerCount()).toBe(0);
+    expect(fake.pubads.refresh).not.toHaveBeenCalled();
+  });
+
+  it('não define o slot se for removido antes de a GPT carregar', () => {
+    const fake = createFakeGoogletag();
+    runBanner(fake);
+
+    window.bannerGptQa1?.destroy();
+    fake.finishLoading();
+
+    expect(fake.googletag.defineSlot).not.toHaveBeenCalled();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('permite montar o banner de novo depois de remover', () => {
+    const fake = createFakeGoogletag();
+    runBanner(fake);
+    fake.finishLoading();
+    window.bannerGptQa1?.destroy();
+
+    runBanner(fake);
+
+    expect(document.querySelectorAll('#banner-gpt-qa1')).toHaveLength(1);
+    expect(fake.googletag.defineSlot).toHaveBeenCalledTimes(2);
+    expect(fake.googletag.display).toHaveBeenCalledTimes(2);
+    expect(document.querySelectorAll(`script[src="${GPT_URL}"]`)).toHaveLength(1);
     expect(vi.getTimerCount()).toBe(1);
   });
 });

@@ -48,7 +48,7 @@ export default defineConfig([
   },
 
   {
-    files: ['apps/api/**/*.ts', 'scripts/**/*.mjs'],
+    files: ['apps/api/**/*.ts', 'scripts/**/*.mjs', 'apps/banner/scripts/**/*.mjs'],
     languageOptions: {
       globals: globals.node,
     },

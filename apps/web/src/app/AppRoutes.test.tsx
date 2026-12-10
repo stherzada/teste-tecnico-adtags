@@ -9,7 +9,15 @@ function renderAt(path: string) {
 }
 
 describe('rotas', () => {
-  it.each(['/', '/templates', '/contas/1', '/qualquer-coisa'])(
+  it('mostra a Home em "/" com a aba Home ativa', () => {
+    renderAt('/');
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Banner GPT' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('link', { name: 'Contas' })).not.toHaveAttribute('aria-current');
+  });
+
+  it.each(['/templates', '/contas/1', '/qualquer-coisa'])(
     'leva "%s" para a tela de Contas',
     (path) => {
       renderAt(path);

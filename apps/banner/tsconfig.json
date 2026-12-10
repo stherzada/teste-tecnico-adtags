@@ -5,6 +5,7 @@
     "module": "ESNext",
     "moduleResolution": "bundler",
     "allowJs": true,
+    "types": ["node"],
     "noEmit": true,
     "strict": true,
     "skipLibCheck": true,
