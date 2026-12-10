@@ -12,6 +12,8 @@
     "npm": ">=10"
   },
   "scripts": {
+    "dev": "concurrently --names api,web --prefix-colors blue,magenta \"npm:dev:api\" \"npm:dev:web\"",
+    "dev:api": "npm run dev -w @adtags/api",
     "dev:web": "npm run dev -w @adtags/web",
     "build": "npm run build --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",
@@ -21,14 +23,17 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "lint:commits": "commitlint --from origin/main --to HEAD --verbose",
-    "prepare": "husky"
+    "prepare": "husky",
+    "postinstall": "node scripts/setup-env.mjs"
   },
   "allowScripts": {
-    "@parcel/watcher": false
+    "@parcel/watcher": false,
+    "esbuild": false
   },
   "devDependencies": {
     "@commitlint/cli": "^21.3.0",
     "@eslint/js": "^9.39.5",
+    "concurrently": "^10.1.0",
     "eslint": "^9.39.5",
     "eslint-config-prettier": "^10.2.0",
     "eslint-plugin-jsx-a11y": "^6.10.2",
