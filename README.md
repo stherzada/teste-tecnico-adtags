@@ -9,12 +9,12 @@ Solução do teste técnico para a vaga de Desenvolvedor:
 | **01**  | Página de Contas (layout das imagens 1 a 5) + backend de registro                | React + Express + SQLite        |
 | **02**  | Banner flutuante via Google Publisher Tag (`/8804/teste/qa1`) com refresh de 30s | JavaScript puro (arquivo único) |
 
-**Para avaliar:** [como rodar](#como-rodar) · [roteiro de avaliação](#roteiro-de-avaliação) · [requisitos do PDF](#requisitos-do-pdf) · [arquivos do último release](https://github.com/stherzada/teste-tecnico-adtags/releases/latest)
+**Para avaliar:** [como rodar](#como-rodar) · [roteiro de avaliação](#roteiro-de-avaliação) · [requisitos](#requisitos) · [arquivos do último release](https://github.com/stherzada/teste-tecnico-adtags/releases/latest)
 
 ## Sumário
 
 - [Como rodar](#como-rodar)
-- [Requisitos do PDF](#requisitos-do-pdf)
+- [Requisitos](#requisitos)
 - [Estrutura do repositório](#estrutura-do-repositório)
 - [Questão 1: página de Contas](#questão-1-página-de-contas)
 - [Questão 2: banner GPT](#questão-2-banner-gpt)
@@ -57,7 +57,7 @@ Com `npm run dev` rodando:
 | `npm run build`                                             | build de produção de todos os workspaces, inclusive o `banner-gpt.min.js` |
 | `npm run lint`, `npm run typecheck`, `npm run format:check` | as mesmas checagens do CI                                                 |
 
-## Requisitos do PDF
+## Requisitos
 
 **Questão 1: página de Contas + backend**
 
